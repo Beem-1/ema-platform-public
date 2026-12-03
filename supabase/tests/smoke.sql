@@ -217,11 +217,11 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a wrong participant code erases nothing';
 end $$;
-select pg_temp.check(public.erase_participant(current_setting('t.erase_pid')::uuid, lower(current_setting('t.erase_code')), 'request by email') = 3,
-  'the owner erases a participant (3 answers)');
+select pg_temp.check(public.erase_participant(current_setting('t.erase_pid')::uuid, lower(current_setting('t.erase_code')), 'request by email') = 4,
+  'the owner erases a participant (4 answers)');
 select pg_temp.check((select count(*) from public.participants) = 1, 'the other participant is untouched');
-select pg_temp.check((select count(*) from public.responses) = 3, 'the other participant''s answers are untouched');
-select pg_temp.check((select answers_deleted from public.participant_erasures) = 3, 'the erasure is logged without identifying the participant');
+select pg_temp.check((select count(*) from public.responses) = 4, 'the other participant''s answers are untouched');
+select pg_temp.check((select answers_deleted from public.participant_erasures) = 4, 'the erasure is logged without identifying the participant');
 reset role;
 select pg_temp.check(not exists (select 1 from public.schedules where participant_id = current_setting('t.erase_pid')::uuid), 'the erased participant''s schedules are gone');
 
