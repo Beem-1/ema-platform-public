@@ -1,0 +1,102 @@
+.footer {
+  padding: 0 0 2.5rem;
+}
+
+.card {
+  padding: 2.25rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.brandCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--foreground-muted);
+  max-width: 340px;
+}
+
+.linkCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.linkCol h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.linkCol a {
+  font-size: 0.88rem;
+  color: var(--foreground-muted);
+  transition: color 0.15s ease;
+}
+
+.linkCol a:hover {
+  color: var(--foreground);
+}
+
+.metaText {
+  font-size: 0.84rem;
+  color: var(--foreground-subtle);
+}
+
+.bottom {
+  margin-top: 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--foreground-subtle);
+}
+
+.monoNote {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .brandCol {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .brandCol {
+    grid-column: span 1;
+  }
+}

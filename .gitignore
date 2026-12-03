@@ -10,8 +10,11 @@ node_modules/
 # Build outputs
 web-dashboard/.next/
 web-dashboard/out/
+website/.next/
+website/out/
 mobile-app/dist/
 mobile-app/.expo/
+*.tsbuildinfo
 
 # Netlify
 .netlify/
@@ -42,3 +45,6 @@ translations.csv
 scratch.sql
 
 .claude/settings.local.json
+
+# Superpowers plan workspaces
+.superpowers/

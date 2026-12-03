@@ -1,0 +1,128 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 0.9rem 0;
+  background: color-mix(in srgb, var(--background) 84%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  padding: 0.55rem 0.75rem 0.55rem 1.05rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+
+.brandEdition {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--foreground-subtle);
+  letter-spacing: 0.04em;
+}
+
+.desktopNav {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.navLink {
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--foreground-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navLink:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.iconBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-muted);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.iconBtn:hover {
+  border-color: var(--surface-border-strong);
+  background: var(--surface);
+}
+
+.mobileMenuBtn {
+  display: none;
+}
+
+.mobileDrawer {
+  margin-top: 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mobileLink {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.mobileLink:hover {
+  background: var(--surface-muted);
+}
+
+@media (max-width: 960px) {
+  .desktopNav,
+  .desktopCta {
+    display: none;
+  }
+  .mobileMenuBtn {
+    display: inline-flex;
+  }
+}

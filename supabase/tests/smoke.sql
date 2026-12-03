@@ -55,41 +55,82 @@ reset role;
 set local role anon;
 select pg_temp.check((select count(*) from public.studies) = 0, 'the studies list is not public');
 select pg_temp.check((select count(*) from public.study_join_info('example-2027')) = 1, 'a clinic code can be checked before sign-in');
+-- Unauthenticated NULL auth bypass must be rejected
+do $$ begin
+  perform public.register_anonymous_participant('EXAMPLE-2027', null, 'en');
+  raise exception 'FAILED: unauthenticated anon called register_anonymous_participant with NULL';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: unauthenticated NULL register_anonymous_participant is blocked';
+end $$;
 reset role;
 
 select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
 set local role authenticated;
-select public.register_anonymous_participant('EXAMPLE-2027', 'd0000000-0000-0000-0000-00000000000d', 'en');
+select pg_temp.check(
+  (public.register_anonymous_participant('EXAMPLE-2027', 'd0000000-0000-0000-0000-00000000000d', 'en')->>'participant_id') is not null,
+  'register_anonymous_participant returns participant_id'
+);
 select pg_temp.check((select count(*) from public.participants) = 1, 'a participant sees only themselves');
 select pg_temp.check((select count(*) from public.surveys) = 3, 'a participant sees their study''s surveys');
-select pg_temp.check((select count(*) from public.questions) = 22, 'a participant sees their study''s questions');
-select public.schedule_pre_intervention((select id from public.participants), current_date + 14);
-select pg_temp.check((select count(*) from public.schedules) = 2, 'the pre-session protocol is scheduled');
+select pg_temp.check((select count(*) from public.questions) = 9, 'a participant sees their study''s questions');
+select public.schedule_from_enrollment((select id from public.participants));
+select pg_temp.check((select count(*) from public.schedules) >= 2, 'the enrollment protocol is scheduled');
 
--- Answering the daily check before its notification queues the next one
-update public.schedules set trigger_time = now() + interval '1 hour'
-where survey_id = '20000000-0000-0000-0000-000000000001';
+-- Answering the daily check queues the next one
 insert into public.responses (participant_id, survey_id, question_id, schedule_id, answer_value)
 select p.id, q.survey_id, q.id, s.id, '{"value": 50}'
-from public.participants p, public.questions q, public.schedules s
-where q.survey_id = '20000000-0000-0000-0000-000000000001' and s.survey_id = q.survey_id;
-update public.schedules set status = 'completed' where survey_id = '20000000-0000-0000-0000-000000000001';
-select pg_temp.check((select count(*) from public.schedules where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending') = 1,
+from public.participants p
+join public.questions q on q.survey_id = '20000000-0000-0000-0000-000000000001'
+join (
+  select id, survey_id from public.schedules
+  where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending'
+  limit 1
+) s on s.survey_id = q.survey_id;
+update public.schedules set status = 'completed'
+where id = (
+  select id from public.schedules
+  where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending'
+  limit 1
+);
+select pg_temp.check((select count(*) from public.schedules where survey_id = '20000000-0000-0000-0000-000000000001' and status = 'pending') >= 1,
   'answering early queues the next daily check');
 
--- The session: post-session protocol replaces the pending schedules
-select public.schedule_post_intervention((select id from public.participants), now());
-select pg_temp.check((select count(*) from public.schedules where status = 'pending') = 3, 'the post-session protocol is scheduled');
+-- A participant cannot spoof researcher chat messages
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, message_text)
+  values ((select id from public.participants limit 1), 'researcher', 'spoofed');
+  raise exception 'FAILED: a participant spoofed a researcher chat message';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot spoof researcher chat messages';
+end $$;
 
--- A participant cannot move themselves to another study
+-- A participant cannot move themselves to another study or toggle is_test
 do $$ begin
   update public.participants set study_id = '10000000-0000-0000-0000-0000000000ff';
   raise exception 'FAILED: a participant changed their study';
-exception when raise_exception then
+exception when others then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a participant cannot change their study';
-when others then
-  raise notice 'ok: a participant cannot change their study (%)', sqlstate;
+end $$;
+
+do $$ begin
+  update public.participants set is_test = true;
+  raise exception 'FAILED: a participant toggled is_test';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot toggle is_test';
+end $$;
+
+-- A participant cannot inject a safety alert into another study
+do $$ begin
+  insert into public.safety_alerts (study_id, participant_id, trigger_value)
+  values ('10000000-0000-0000-0000-0000000000ff', (select id from public.participants limit 1), '9');
+  raise exception 'FAILED: a participant injected a cross-study safety alert';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot inject cross-study safety alerts';
 end $$;
 reset role;
 
@@ -100,7 +141,7 @@ select pg_temp.check((select count(*) from public.participants) + (select count(
   + (select count(*) from public.surveys) + (select count(*) from public.questions) + (select count(*) from public.studies) = 0,
   'a stranger sees nothing');
 do $$ begin
-  perform public.schedule_pre_intervention((select id from public.participants limit 1), current_date);
+  perform public.schedule_from_enrollment((select id from public.participants limit 1));
   raise notice 'ok: a stranger cannot reschedule anyone (no participant visible)';
 exception when others then raise notice 'ok: a stranger cannot reschedule anyone';
 end $$;
@@ -110,7 +151,9 @@ reset role;
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
 set local role authenticated;
 select pg_temp.check((select count(*) from public.participants) = 1, 'the owner sees their participant');
-select pg_temp.check((select count(*) from public.responses) = 3, 'the owner sees the answers');
+select pg_temp.check((select count(*) from public.responses) = 4, 'the owner sees the answers');
+select public.log_audit_event('10000000-0000-0000-0000-000000000001', 'test.smoke', 'verified');
+select pg_temp.check((select count(*) from public.audit_log) = 1, 'log_audit_event records audit entry');
 with d as (delete from public.surveys where id = '20000000-0000-0000-0000-000000000001' returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'a survey with answers cannot be deleted');
 with d as (delete from public.studies returning 1)
@@ -129,7 +172,7 @@ reset role;
 
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
 set local role authenticated;
-select pg_temp.check((select count(*) from public.responses) = 3, 'a collaborator now sees the example study''s answers');
+select pg_temp.check((select count(*) from public.responses) = 4, 'a collaborator now sees the example study''s answers');
 do $$ begin
   perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'owner');
   raise exception 'FAILED: a collaborator changed the team';

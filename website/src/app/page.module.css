@@ -1,0 +1,202 @@
+.heroSection {
+  padding: 2.5rem 0 4.5rem;
+}
+
+.heroGrid {
+  max-width: 880px;
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.heroTitle {
+  font-size: clamp(2.35rem, 4.8vw, 3.65rem);
+  font-weight: 800;
+  margin: 1.1rem 0 1rem;
+  letter-spacing: -0.03em;
+  line-height: 1.07;
+}
+
+.heroSubtitle {
+  margin: 0 0 1.75rem;
+  font-size: clamp(1.02rem, 1.45vw, 1.18rem);
+  color: var(--foreground-muted);
+  max-width: 720px;
+  line-height: 1.55;
+}
+
+.heroActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.githubLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--foreground-muted);
+  transition: color 0.15s ease;
+}
+
+.githubLink:hover {
+  color: var(--foreground);
+}
+
+.trustGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 0.55rem 1.5rem;
+}
+
+.trustItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  color: var(--foreground-muted);
+}
+
+.trustIcon {
+  color: var(--accent-sage-deep);
+  flex-shrink: 0;
+}
+
+.showcaseContainer {
+  margin-top: 2.75rem;
+}
+
+/* Workflow */
+.workflowSection {
+  padding: 4.5rem 0;
+}
+
+.sectionHeader {
+  max-width: 720px;
+  margin-bottom: 2rem;
+}
+
+.sectionTitle {
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  margin: 0.9rem 0 0.75rem;
+}
+
+.sectionSubtitle {
+  margin: 0;
+  color: var(--foreground-muted);
+  font-size: 1.02rem;
+}
+
+.stepGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.stepCard {
+  padding: 1.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.stepTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stepNum {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 700;
+}
+
+.stepBody {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--foreground-muted);
+  line-height: 1.55;
+}
+
+/* Features Bento */
+.featuresSection {
+  padding: 4.5rem 0;
+}
+
+.featuresGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.featureCard {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.featureTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.featureIconWrap {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.featureTitle {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.featureBody {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--foreground-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 960px) {
+  .stepGrid,
+  .featuresGrid {
+    grid-template-columns: 1fr;
+  }
+  .trustGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,387 @@
+/* ==========================================================================
+   EMA Hub Website — Institutional Edition Three-Layer Design Token System
+   Mirrors web-dashboard/src/app/globals.css: Botanical Sage (#8BA66B),
+   Alabaster (#EEF1EA), Obsidian (#0F0F0F), Mist Sage (#C5D2B5), Terracotta (#D45B3E)
+   with GDPR-Safe Self-Hosted Red Hat Typography
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('/fonts/red-hat-display-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('/fonts/red-hat-display-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-text-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-text-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-mono-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('/fonts/red-hat-mono-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Layer 1: Primitive Tokens */
+  --primitive-sage-500: #8BA66B;
+  --primitive-sage-600: #6E8B4E;
+  --primitive-sage-700: #46632E;
+  --primitive-sage-200: #C5D2B5;
+  --primitive-sage-100: #E2E9DA;
+  --primitive-alabaster: #EEF1EA;
+  --primitive-obsidian: #0F0F0F;
+  --primitive-charcoal: #222620;
+  --primitive-white: #FFFFFF;
+  --primitive-terracotta: #D45B3E;
+  --primitive-terracotta-deep: #B84327;
+
+  /* Layer 2: Semantic Tokens */
+  --background: var(--primitive-alabaster);
+  --background-elevated: #F6F8F3;
+  --foreground: var(--primitive-obsidian);
+  --foreground-muted: #555E50;
+  --foreground-subtle: #768070;
+
+  --primary: var(--primitive-obsidian);
+  --primary-hover: #272B25;
+  --primary-foreground: #FFFFFF;
+
+  --accent-sage: var(--primitive-sage-500);
+  --accent-sage-deep: var(--primitive-sage-700);
+  --accent-sage-soft: var(--primitive-sage-200);
+  --accent-sage-subtle: var(--primitive-sage-100);
+  --accent-warm: var(--primitive-terracotta);
+  --accent-warm-deep: var(--primitive-terracotta-deep);
+  --accent-warm-bg: #FCEEE9;
+
+  --surface: var(--primitive-white);
+  --surface-muted: #F6F8F3;
+  --surface-border: #DDE3D6;
+  --surface-border-strong: #C5D2B5;
+
+  --danger: #C53030;
+  --danger-bg: #FEE2E2;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --success: #3F6228;
+  --success-bg: #E3EED8;
+
+  /* Typography */
+  --font-display: 'Red Hat Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Red Hat Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-xl: 1.75rem;
+  --radius-lg: 1.5rem;
+  --radius-md: 0.875rem;
+  --radius-sm: 0.5rem;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.03);
+  --shadow-sm: 0 4px 14px rgba(24, 34, 18, 0.04);
+  --shadow: 0 10px 30px rgba(24, 34, 18, 0.06);
+  --shadow-lg: 0 20px 48px rgba(24, 34, 18, 0.10);
+
+  /* Layout */
+  --container-max: 1240px;
+}
+
+[data-theme='dark'] {
+  --background: #121611;
+  --background-elevated: #181E16;
+  --foreground: #F2F5EE;
+  --foreground-muted: #A7B2A0;
+  --foreground-subtle: #7E8A78;
+
+  --primary: #F2F5EE;
+  --primary-hover: #DCE4D4;
+  --primary-foreground: #0F0F0F;
+
+  --accent-sage: #8BA66B;
+  --accent-sage-deep: #B5CE97;
+  --accent-sage-soft: #2A3624;
+  --accent-sage-subtle: #222B1D;
+  --accent-warm: #E57A5E;
+  --accent-warm-deep: #F29B83;
+  --accent-warm-bg: rgba(212, 91, 62, 0.16);
+
+  --surface: #1A2018;
+  --surface-muted: #22291F;
+  --surface-border: #2C3628;
+  --surface-border-strong: #3E4D38;
+
+  --danger: #F87171;
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --warning: #FBBF24;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --success: #A3BE82;
+  --success-bg: rgba(139, 166, 107, 0.18);
+
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.48);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html, body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04';
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4, .display-font {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-sage);
+  outline-offset: 2px;
+}
+
+/* Container */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* Bento Surface */
+.bento-card {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Pill Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.3rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+  border: 1px solid var(--surface-border);
+  background-color: var(--surface);
+  color: var(--foreground);
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+  border-color: var(--surface-border-strong);
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-sage {
+  background-color: var(--accent-sage);
+  color: #0F0F0F;
+  border-color: transparent;
+}
+
+.btn-sage:hover:not(:disabled) {
+  background-color: var(--primitive-sage-600);
+  color: #FFFFFF;
+}
+
+.btn-lg {
+  padding: 0.85rem 1.6rem;
+  font-size: 0.98rem;
+}
+
+/* Form Controls */
+.ema-input,
+.ema-select,
+.ema-textarea {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--surface-border);
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ema-input:focus,
+.ema-select:focus,
+.ema-textarea:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--accent-sage);
+  box-shadow: 0 0 0 3px rgba(139, 166, 107, 0.22);
+}
+
+/* Signature Pills & Chips */
+.code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+  white-space: nowrap;
+}
+
+.locale-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  color: var(--foreground-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.locale-pill:hover {
+  border-color: var(--surface-border-strong);
+  color: var(--foreground);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-sage-deep);
+  background: var(--accent-sage-subtle);
+  padding: 0.32rem 0.8rem;
+  border-radius: var(--radius-full);
+}
+
+/* Print Styles for Institutional Procurement Summary */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0F0F0F !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .bento-card {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    break-inside: avoid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

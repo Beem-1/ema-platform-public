@@ -1,0 +1,335 @@
+.wrapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.dashboardPanel {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-xl);
+  padding: 1.15rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.dashboardTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.35rem;
+}
+
+.windowDots {
+  display: inline-flex;
+  gap: 0.32rem;
+}
+
+.windowDots span {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--surface-border-strong);
+}
+
+.dashboardBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.heroSageCard {
+  border-radius: var(--radius-lg);
+  padding: 1.2rem 1.25rem 0.9rem;
+  color: #FFFFFF;
+  background:
+    radial-gradient(circle at 82% 20%, #B8CE9B 0%, rgba(184, 206, 155, 0) 48%),
+    radial-gradient(circle at 18% 85%, #3A5727 0%, rgba(58, 87, 39, 0) 58%),
+    linear-gradient(135deg, #4B6B36 0%, #7A985B 55%, #8BA66B 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.sageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.studyMeta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.metricRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.metricValue {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.metricUnit {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.floatingCohort {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.95);
+  color: #0F0F0F;
+}
+
+.avatarRow {
+  display: flex;
+  align-items: center;
+}
+
+.miniAvatar,
+.miniAvatarDark {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 0.62rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.miniAvatarDark {
+  margin-left: -6px;
+  background: #0F0F0F;
+}
+
+.cohortLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #4A5246;
+}
+
+.splineSvg {
+  width: 100%;
+  height: auto;
+  margin-top: 0.75rem;
+  display: block;
+}
+
+.adherenceBox {
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1rem;
+}
+
+.adherenceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.adherenceTitle {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.adherenceSub {
+  font-size: 0.76rem;
+  color: var(--foreground-muted);
+}
+
+.adherencePct {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--accent-sage-deep);
+}
+
+.dotGrid {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 0.35rem;
+}
+
+.dot {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  transition: background-color 0.25s ease, transform 0.25s ease;
+}
+
+.dotFilled {
+  background: var(--accent-sage);
+}
+
+.dotMissed {
+  background: var(--accent-warm);
+  opacity: 0.75;
+}
+
+.dotPending {
+  background: var(--surface-border);
+}
+
+/* Participant PWA Phone Frame */
+.phoneFrame {
+  background: var(--surface);
+  border: 2px solid var(--surface-border-strong);
+  border-radius: 2rem;
+  padding: 1rem 1.05rem 1.15rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.phoneNotch {
+  width: 72px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-border-strong);
+  margin: 0 auto 0.15rem;
+}
+
+.phoneHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.phoneBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.anonBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.codeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.participantChip {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  color: var(--foreground-muted);
+}
+
+.questionCard {
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem;
+}
+
+.questionText {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sliderValueRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.2rem;
+  margin-bottom: 0.45rem;
+}
+
+.sliderBigValue {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: var(--accent-sage-deep);
+  line-height: 1;
+}
+
+.sliderMax {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--foreground-subtle);
+}
+
+.rangeInput {
+  width: 100%;
+  accent-color: var(--accent-sage-deep);
+  cursor: pointer;
+}
+
+.sliderLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--foreground-muted);
+  margin-top: 0.25rem;
+}
+
+.submitBtn {
+  width: 100%;
+  font-size: 0.86rem;
+  padding: 0.72rem 1rem;
+}
+
+.demoHint {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--foreground-subtle);
+}
+
+@media (max-width: 960px) {
+  .wrapper {
+    grid-template-columns: 1fr;
+  }
+}
