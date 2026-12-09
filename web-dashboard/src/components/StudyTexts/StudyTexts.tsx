@@ -79,16 +79,26 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
     <section className="glass" style={{ marginTop: 'var(--space-8)', padding: 'var(--space-6)', borderRadius: 'var(--radius-lg)' }}>
       <h2 style={{ marginTop: 0 }}>Participant texts</h2>
       <p style={{ opacity: 0.7, marginTop: 0, fontSize: 'var(--text-md)' }}>
-        What participants read when they join: the consent text, the privacy notice and the session-date prompt.
-        Leave a field empty to use the text built into the app.
+        What participants read when they join: the consent text, the privacy notice and the session-date prompt. Leave a field empty to use the text built into the app.
       </p>
 
-      <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+      <div
+        role="group"
+        aria-labelledby="participant-language-label"
+        style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}
+      >
+        <span
+          id="participant-language-label"
+          style={{ fontWeight: 600, fontSize: 'var(--text-md)', marginRight: 'var(--space-2)' }}
+        >
+          Participant language:
+        </span>
         {LANGS.map((l) => (
           <button
             key={l.code}
             className={`btn ${lang === l.code ? 'btn-primary' : ''}`}
             onClick={() => setLang(l.code)}
+            aria-pressed={lang === l.code}
             type="button"
           >
             {l.label}
