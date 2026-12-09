@@ -17,6 +17,7 @@
     "error_auth_failed": "Kirjautuminen epäonnistui. Yritä uudelleen.",
     "error_invalid_code_title": "Virheellinen koodi",
     "error_invalid_code_long": "Syöttämääsi koodia ei tunnisteta tai se on vanhentunut.",
+    "error_too_many_attempts": "Liian monta väärää koodia. Odota 15 minuuttia ja yritä uudelleen.",
     "error_save_failed": "Istunnon tallennus epäonnistui."
   },
   "dashboard": {

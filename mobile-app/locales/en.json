@@ -17,6 +17,7 @@
     "error_auth_failed": "Authentication failed. Please try again.",
     "error_invalid_code_title": "Invalid Code",
     "error_invalid_code_long": "The access code you entered is not recognized or has expired.",
+    "error_too_many_attempts": "Too many wrong codes. Wait 15 minutes and try again.",
     "error_save_failed": "Failed to save session securely."
   },
   "dashboard": {
