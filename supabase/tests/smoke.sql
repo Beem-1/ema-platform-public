@@ -171,6 +171,103 @@ end $$;
 update public.participants set timezone = 'America/New_York';
 select pg_temp.check((select timezone from public.participants) = 'America/New_York', 'a participant sets their time zone');
 
+-- Device settings, consent and withdrawal are the only things a participant changes
+do $$ begin
+  update public.participants set language = 'xx';
+  raise exception 'FAILED: a participant set an unknown language';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot set an unknown language';
+end $$;
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://attacker.example/x"}';
+  raise exception 'FAILED: a participant stored a push address outside the push services';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: web push addresses must be a browser push service';
+end $$;
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://fcm.googleapis.com.attacker.example/x"}';
+  raise exception 'FAILED: a look-alike push host was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a look-alike push host is refused';
+end $$;
+do $$ begin
+  perform public.set_web_push_subscription(current_setting('t.pid')::uuid, '{"endpoint": "http://fcm.googleapis.com/fcm/send/abc"}');
+  raise exception 'FAILED: set_web_push_subscription took an unsafe address';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: set_web_push_subscription checks the address too';
+end $$;
+do $$ begin
+  update public.participants set push_token = 'https://example.org/hook';
+  raise exception 'FAILED: a participant stored a push token that is not Expo''s';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: app push tokens must be in Expo''s format';
+end $$;
+select public.set_web_push_subscription(current_setting('t.pid')::uuid, '{"endpoint": "https://fcm.googleapis.com/fcm/send/abc:123", "keys": {"p256dh": "k", "auth": "a"}}');
+update public.participants set push_token = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
+select pg_temp.check((select web_push_subscription->>'endpoint' from public.participants) = 'https://fcm.googleapis.com/fcm/send/abc:123'
+  and (select push_token from public.participants) like 'ExponentPushToken%', 'a participant saves real push addresses');
+update public.participants set push_token = null, web_push_subscription = null;
+
+-- An address saved before these rules does not block other changes
+reset role;
+update public.participants set web_push_subscription = '{"endpoint": "https://legacy.example/x"}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+update public.participants set timezone = 'America/New_York';
+select pg_temp.check((select timezone from public.participants) = 'America/New_York', 'an older, unsafe push address does not block other changes');
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://other.example/y"}';
+  raise exception 'FAILED: a new unsafe push address was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: but a new unsafe address is still refused';
+end $$;
+update public.participants set web_push_subscription = null;
+
+-- Consent is recorded once, with the server's time
+update public.participants set consent_version = 'v1.0', consented_at = '2000-01-01';
+select pg_temp.check((select consented_at from public.participants) > now() - interval '1 minute', 'consent gets the server''s time');
+do $$ begin
+  update public.participants set consent_version = 'v2.0';
+  raise exception 'FAILED: consent was changed after it was given';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: consent is recorded once';
+end $$;
+
+-- A participant can withdraw but not come back (this block is undone at its end)
+do $$ begin
+  begin
+    update public.participants set status = 'withdrawn', withdrawal_reason = 'moved', withdrawn_at = '2000-01-01';
+    if (select withdrawn_at from public.participants) < now() - interval '1 minute' then
+      raise exception 'FAILED: the withdrawal time came from the client';
+    end if;
+    begin
+      update public.participants set status = 'active';
+      raise exception 'FAILED: a participant undid their withdrawal';
+    exception when raise_exception then
+      if sqlerrm like 'FAILED%' then raise; end if;
+    end;
+    raise exception 'undo';
+  exception when raise_exception then
+    if sqlerrm <> 'undo' then raise; end if;
+  end;
+  raise notice 'ok: a participant withdraws with the server''s time and cannot undo it';
+end $$;
+select pg_temp.check((select status from public.participants) = 'active', 'and the check above left the participant active');
+do $$ begin
+  update public.participants set withdrawal_reason = 'rewritten';
+  raise exception 'FAILED: the withdrawal reason changed without withdrawing';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a withdrawal reason is given only when withdrawing';
+end $$;
+
 do $$ begin
   update public.schedules set trigger_time = now() - interval '1 day' where status = 'pending';
   raise exception 'FAILED: a participant moved a prompt';
