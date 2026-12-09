@@ -10,6 +10,8 @@ import { DraggableSheet } from './DraggableSheet';
 import { PressableScale } from './PressableScale';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
+import { clearParticipantDevice } from '../utils/clearLocalData';
+import { syncOfflineQueue } from '../utils/offlineQueue';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme, type ThemePreference } from '../constants/ThemeContext';
 
@@ -43,15 +45,10 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
 
   const performLocalSignOut = async (toastText: string) => {
     onClose();
-    await AsyncStorage.multiRemove([
-      'participant_code',
-      'participant_id',
-      'ema_last_synced_tz',
-    ]);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      localStorage.removeItem('participant_id');
-    }
-    await supabase.auth.signOut().catch(() => {});
+    // Send answers still waiting for a connection before they are deleted.
+    await syncOfflineQueue().catch(() => {});
+    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    await clearParticipantDevice(pId);
     showToast(toastText);
     router.replace('/login');
   };
@@ -69,6 +66,8 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
     try {
+      // Answers given before withdrawing are sent first, so none arrive after it.
+      await syncOfflineQueue().catch(() => {});
       const pId = await AsyncStorage.getItem('participant_id');
       const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
       const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
@@ -77,7 +76,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
           .from('participants')
           .update({
             status: 'withdrawn',
-            withdrawal_reason: reasonText,
+            withdrawal_reason: reasonText ? reasonText.slice(0, 1000) : null,
             withdrawn_at: new Date().toISOString(),
           })
           .eq('id', pId);
