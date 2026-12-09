@@ -25,7 +25,7 @@ import { Text, TextInput } from '../components/AppText';
 import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
 import { useToast } from '../components/SwipeToast';
-import { supabase } from '../utils/supabase';
+import { anonymousUserForCodeEntry, supabase } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
@@ -227,8 +227,8 @@ export default function LoginScreen() {
       return;
     }
 
-    const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
-    if (authError || !authData?.user) {
+    const { user: anonUser, error: authError } = await anonymousUserForCodeEntry();
+    if (authError || !anonUser) {
       setLoading(false);
       triggerShake();
       setErrorText(t('login.error_auth_failed'));
@@ -237,13 +237,15 @@ export default function LoginScreen() {
 
     const { data, error } = await supabase.rpc('link_anonymous_participant', {
       p_access_code: upperCode,
-      p_auth_id: authData.user.id,
+      p_auth_id: anonUser.id,
     });
 
     if (error || !data || !data.participant_id) {
       setLoading(false);
       triggerShake();
-      setErrorText(t('login.error_invalid_code_long'));
+      setErrorText(
+        data?.error === 'too_many_attempts' ? t('login.error_too_many_attempts') : t('login.error_invalid_code_long')
+      );
       return;
     }
 
