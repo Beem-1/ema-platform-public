@@ -21,6 +21,7 @@ export interface ParticipantRow {
   timezone?: string | null;
   consent_version?: string | null;
   consented_at?: string | null;
+  withdrawal_reason?: string | null;
   created_at: string;
 }
 
