@@ -1,0 +1,76 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid var(--surface-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Expand hit area on coarse/touch pointers without enlarging the visual track */
+@media (max-width: 640px), (pointer: coarse) {
+  .root::after {
+    content: '';
+    position: absolute;
+    inset: -10px -6px;
+  }
+}
+
+.root[data-checked] {
+  background: var(--accent-sage-deep);
+  border-color: var(--accent-sage-deep);
+}
+
+.root:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--primitive-white);
+  box-shadow: var(--shadow-xs);
+  transform: translateX(0);
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.root[data-checked] .thumb {
+  transform: translateX(16px);
+}
+
+.root:active:not(:disabled) .thumb {
+  transform: translateX(0) scaleX(1.12);
+}
+
+.root[data-checked]:active:not(:disabled) .thumb {
+  transform: translateX(14px) scaleX(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .thumb {
+    transition: background-color 120ms ease;
+  }
+
+  .root:active:not(:disabled) .thumb,
+  .root[data-checked]:active:not(:disabled) .thumb {
+    transform: translateX(0);
+  }
+
+  .root[data-checked] .thumb {
+    transform: translateX(16px);
+  }
+}
