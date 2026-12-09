@@ -5,13 +5,16 @@
 begin;
 
 -- People --------------------------------------------------------------------------
+insert into auth.users (id, email, email_confirmed_at) values
+  ('a0000000-0000-0000-0000-00000000000a', 'owner@example.org', now()),
+  ('b0000000-0000-0000-0000-00000000000b', 'other-lab@example.org', now());
 insert into auth.users (id, email) values
-  ('a0000000-0000-0000-0000-00000000000a', 'owner@example.org'),
-  ('b0000000-0000-0000-0000-00000000000b', 'other-lab@example.org'),
-  ('c0000000-0000-0000-0000-00000000000c', 'newcomer@example.org');
+  ('c0000000-0000-0000-0000-00000000000c', 'newcomer@example.org');  -- never confirmed the email
 insert into auth.users (id, is_anonymous) values
   ('d0000000-0000-0000-0000-00000000000d', true),   -- participant
-  ('e0000000-0000-0000-0000-00000000000e', true);   -- stranger
+  ('e0000000-0000-0000-0000-00000000000e', true),   -- stranger
+  ('90000000-0000-0000-0000-000000000009', true),   -- guesses codes
+  ('91000000-0000-0000-0000-000000000091', true);   -- moves to a new phone
 insert into public.researchers (user_id) values
   ('a0000000-0000-0000-0000-00000000000a'),
   ('b0000000-0000-0000-0000-00000000000b');
@@ -28,6 +31,34 @@ begin
   raise notice 'ok: %', what;
 end $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
+
+-- Function privileges: the API roles can run only the functions the apps call -------------
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and has_function_privilege('anon', p.oid, 'execute')
+    and p.proname <> all (array[
+      'study_join_info', 'is_researcher', 'my_study_ids', 'my_owned_study_ids',
+      'my_study_participant_ids', 'my_study_survey_ids', 'my_participant_study_ids',
+      'my_participant_survey_ids', 'is_participant_researcher'])
+), 'before sign-in only the join check and the policy helpers can be run');
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.proname <> all (array[
+      'study_join_info', 'is_researcher', 'my_study_ids', 'my_owned_study_ids',
+      'my_study_participant_ids', 'my_study_survey_ids', 'my_participant_study_ids',
+      'my_participant_survey_ids', 'is_participant_researcher',
+      'survey_has_responses', 'question_has_responses', 'participant_has_responses',
+      'register_anonymous_participant', 'link_anonymous_participant', 'set_web_push_subscription',
+      'schedule_pre_intervention', 'schedule_post_intervention', 'schedule_from_enrollment',
+      'create_study', 'study_team', 'add_study_member', 'log_audit_event',
+      'erase_participant', 'close_study', 'reopen_study',
+      'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed'])
+), 'signed-in users can run only the functions the apps call');
 
 -- Another lab creates its own study --------------------------------------------------------
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
@@ -76,6 +107,8 @@ select pg_temp.check((select count(*) from public.surveys) = 3, 'a participant s
 select pg_temp.check((select count(*) from public.questions) = 9, 'a participant sees their study''s questions');
 select set_config('t.pid', (select id::text from public.participants), true);
 select set_config('t.code', (select access_code from public.participants), true);
+select pg_temp.check(current_setting('t.code') ~ '^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$',
+  'a participant code is ten unambiguous characters in two groups');
 select public.schedule_from_enrollment(current_setting('t.pid')::uuid);
 select pg_temp.check((select count(*) from public.schedules where status = 'pending') = 2,
   'the enrollment protocol is scheduled (morning log and one random check-in)');
@@ -104,6 +137,28 @@ end $$;
 insert into public.chat_messages (participant_id, sender_type, text)
 values (current_setting('t.pid')::uuid, 'participant', 'hello');
 select pg_temp.check((select count(*) from public.chat_messages) = 1, 'a participant sends their own message');
+
+-- Size limits
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text) values (current_setting('t.pid')::uuid, 'participant', '');
+  raise exception 'FAILED: an empty message was stored';
+exception when check_violation then
+  raise notice 'ok: an empty chat message is refused';
+end $$;
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text) values (current_setting('t.pid')::uuid, 'participant', repeat('x', 4001));
+  raise exception 'FAILED: a very long message was stored';
+exception when check_violation then
+  raise notice 'ok: a chat message is at most 4000 characters';
+end $$;
+do $$ begin
+  insert into public.responses (participant_id, survey_id, question_id, answer_value)
+  select current_setting('t.pid')::uuid, q.survey_id, q.id, to_jsonb(repeat('x', 20001))
+  from public.questions q where q.survey_id = '20000000-0000-0000-0000-000000000001' limit 1;
+  raise exception 'FAILED: a huge answer was stored';
+exception when check_violation then
+  raise notice 'ok: an answer has a size limit';
+end $$;
 
 do $$ begin
   update public.participants set study_id = '10000000-0000-0000-0000-0000000000ff';
@@ -139,6 +194,103 @@ end $$;
 update public.participants set timezone = 'America/New_York';
 select pg_temp.check((select timezone from public.participants) = 'America/New_York', 'a participant sets their time zone');
 
+-- Device settings, consent and withdrawal are the only things a participant changes
+do $$ begin
+  update public.participants set language = 'xx';
+  raise exception 'FAILED: a participant set an unknown language';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot set an unknown language';
+end $$;
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://attacker.example/x"}';
+  raise exception 'FAILED: a participant stored a push address outside the push services';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: web push addresses must be a browser push service';
+end $$;
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://fcm.googleapis.com.attacker.example/x"}';
+  raise exception 'FAILED: a look-alike push host was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a look-alike push host is refused';
+end $$;
+do $$ begin
+  perform public.set_web_push_subscription(current_setting('t.pid')::uuid, '{"endpoint": "http://fcm.googleapis.com/fcm/send/abc"}');
+  raise exception 'FAILED: set_web_push_subscription took an unsafe address';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: set_web_push_subscription checks the address too';
+end $$;
+do $$ begin
+  update public.participants set push_token = 'https://example.org/hook';
+  raise exception 'FAILED: a participant stored a push token that is not Expo''s';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: app push tokens must be in Expo''s format';
+end $$;
+select public.set_web_push_subscription(current_setting('t.pid')::uuid, '{"endpoint": "https://fcm.googleapis.com/fcm/send/abc:123", "keys": {"p256dh": "k", "auth": "a"}}');
+update public.participants set push_token = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
+select pg_temp.check((select web_push_subscription->>'endpoint' from public.participants) = 'https://fcm.googleapis.com/fcm/send/abc:123'
+  and (select push_token from public.participants) like 'ExponentPushToken%', 'a participant saves real push addresses');
+update public.participants set push_token = null, web_push_subscription = null;
+
+-- An address saved before these rules does not block other changes
+reset role;
+update public.participants set web_push_subscription = '{"endpoint": "https://legacy.example/x"}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+update public.participants set timezone = 'America/New_York';
+select pg_temp.check((select timezone from public.participants) = 'America/New_York', 'an older, unsafe push address does not block other changes');
+do $$ begin
+  update public.participants set web_push_subscription = '{"endpoint": "https://other.example/y"}';
+  raise exception 'FAILED: a new unsafe push address was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: but a new unsafe address is still refused';
+end $$;
+update public.participants set web_push_subscription = null;
+
+-- Consent is recorded once, with the server's time
+update public.participants set consent_version = 'v1.0', consented_at = '2000-01-01';
+select pg_temp.check((select consented_at from public.participants) > now() - interval '1 minute', 'consent gets the server''s time');
+do $$ begin
+  update public.participants set consent_version = 'v2.0';
+  raise exception 'FAILED: consent was changed after it was given';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: consent is recorded once';
+end $$;
+
+-- A participant can withdraw but not come back (this block is undone at its end)
+do $$ begin
+  begin
+    update public.participants set status = 'withdrawn', withdrawal_reason = 'moved', withdrawn_at = '2000-01-01';
+    if (select withdrawn_at from public.participants) < now() - interval '1 minute' then
+      raise exception 'FAILED: the withdrawal time came from the client';
+    end if;
+    begin
+      update public.participants set status = 'active';
+      raise exception 'FAILED: a participant undid their withdrawal';
+    exception when raise_exception then
+      if sqlerrm like 'FAILED%' then raise; end if;
+    end;
+    raise exception 'undo';
+  exception when raise_exception then
+    if sqlerrm <> 'undo' then raise; end if;
+  end;
+  raise notice 'ok: a participant withdraws with the server''s time and cannot undo it';
+end $$;
+select pg_temp.check((select status from public.participants) = 'active', 'and the check above left the participant active');
+do $$ begin
+  update public.participants set withdrawal_reason = 'rewritten';
+  raise exception 'FAILED: the withdrawal reason changed without withdrawing';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a withdrawal reason is given only when withdrawing';
+end $$;
+
 do $$ begin
   update public.schedules set trigger_time = now() - interval '1 day' where status = 'pending';
   raise exception 'FAILED: a participant moved a prompt';
@@ -154,6 +306,106 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a participant only marks prompts completed or missed';
 end $$;
+
+-- A prompt in the future with answers still to give, and a survey with nothing required
+reset role;
+insert into public.schedules (id, participant_id, survey_id, trigger_time, status, expires_at)
+values ('30000000-0000-0000-0000-0000000000a1', current_setting('t.pid')::uuid, '20000000-0000-0000-0000-000000000001',
+  now() + interval '1 day', 'pending', now() + interval '2 days');
+insert into public.surveys (id, study_id, title) values
+  ('20000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-000000000001', 'Nothing required');
+insert into public.questions (survey_id, question_type, text, options) values
+  ('20000000-0000-0000-0000-0000000000e1', 'open_text', 'Instructions', '{"is_instruction": true}'),
+  ('20000000-0000-0000-0000-0000000000e1', 'open_text', 'Anything to add?', '{"is_optional": true}');
+insert into public.schedules (id, participant_id, survey_id, trigger_time, status, expires_at)
+values ('30000000-0000-0000-0000-0000000000a2', current_setting('t.pid')::uuid, '20000000-0000-0000-0000-0000000000e1',
+  now() + interval '1 day', 'pending', now() + interval '2 days');
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+
+do $$ begin
+  update public.schedules set status = 'completed' where id = '30000000-0000-0000-0000-0000000000a1';
+  raise exception 'FAILED: a prompt was completed without answers';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a prompt is completed by answering it';
+end $$;
+do $$ begin
+  update public.schedules set status = 'missed' where id = '30000000-0000-0000-0000-0000000000a1';
+  raise exception 'FAILED: a prompt was marked missed before it expired';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only expired prompts are marked missed';
+end $$;
+update public.schedules set status = 'completed' where id = '30000000-0000-0000-0000-0000000000a2';
+select pg_temp.check((select status from public.schedules where id = '30000000-0000-0000-0000-0000000000a2') = 'completed',
+  'a survey with nothing required can be completed empty');
+do $$ begin
+  update public.schedules set status = 'missed' where id = '30000000-0000-0000-0000-0000000000a2';
+  raise exception 'FAILED: a completed prompt was reopened as missed';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a finished prompt stays finished';
+end $$;
+do $$ begin
+  update public.schedules set expires_at = now() + interval '30 days' where id = '30000000-0000-0000-0000-0000000000a1';
+  raise exception 'FAILED: a participant extended a prompt';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot change a prompt other than its status';
+end $$;
+reset role;
+update public.schedules set expires_at = now() - interval '1 hour' where id = '30000000-0000-0000-0000-0000000000a1';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+update public.schedules set status = 'missed' where id = '30000000-0000-0000-0000-0000000000a1';
+select pg_temp.check((select status from public.schedules where id = '30000000-0000-0000-0000-0000000000a1') = 'missed', 'an expired prompt is marked missed');
+reset role;
+delete from public.schedules where id in ('30000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-0000000000a2');
+delete from public.surveys where id = '20000000-0000-0000-0000-0000000000e1';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+
+-- Answers: the server sets the time; only the value can be corrected, for 24 hours
+do $$ begin
+  begin
+    insert into public.responses (participant_id, survey_id, question_id, answer_value, created_at)
+    select current_setting('t.pid')::uuid, q.survey_id, q.id, '{"value": 1}', '2000-01-01'
+    from public.questions q where q.survey_id = '20000000-0000-0000-0000-000000000001' limit 1;
+    if exists (select 1 from public.responses where created_at < now() - interval '1 hour') then
+      raise exception 'FAILED: the answer time came from the client';
+    end if;
+    raise exception 'undo';
+  exception when raise_exception then
+    if sqlerrm <> 'undo' then raise; end if;
+  end;
+  raise notice 'ok: the server sets an answer''s time';
+end $$;
+update public.responses set answer_value = '{"value": 60}'
+where id = (select id from public.responses order by id limit 1);
+select pg_temp.check((select count(*) from public.responses where answer_value = '{"value": 60}') = 1, 'a participant corrects an answer');
+do $$ begin
+  update public.responses set schedule_id = null where id = (select id from public.responses order by id limit 1);
+  raise exception 'FAILED: an answer was moved to another prompt';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only the answer itself can be corrected';
+end $$;
+reset role;
+update public.responses set created_at = now() - interval '2 days' where answer_value = '{"value": 60}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+do $$ begin
+  update public.responses set answer_value = '{"value": 70}' where answer_value = '{"value": 60}';
+  raise exception 'FAILED: an old answer was corrected';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: answers can be corrected for 24 hours';
+end $$;
+reset role;
+update public.responses set created_at = now() where answer_value = '{"value": 60}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
 
 do $$ begin
   insert into public.responses (participant_id, survey_id, question_id, answer_value)
@@ -201,8 +453,48 @@ with d as (delete from public.surveys where id = '20000000-0000-0000-0000-000000
 select pg_temp.check((select count(*) from d) = 0, 'a survey with answers cannot be deleted');
 with d as (delete from public.studies returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'studies cannot be deleted');
+
+-- A study's dates and join code change only the way the functions intend
+do $$ begin
+  update public.studies set closed_at = now() where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: an owner closed a study with a plain update';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a study is closed only through close_study';
+end $$;
+do $$ begin
+  update public.studies set delete_data_after = current_date where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: an owner set the deletion date with a plain update';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: the deletion date is set only through close_study';
+end $$;
+do $$ begin
+  update public.studies set clinic_code = 'ab' where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: a too short join code was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a join code must be 5 to 40 letters, digits or hyphens';
+end $$;
+do $$ begin
+  update public.studies set clinic_code = current_setting('t.code') where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: a join code equal to a participant code was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a join code cannot equal a participant code';
+end $$;
+update public.studies set clinic_code = ' example-2027x ' where id = '10000000-0000-0000-0000-000000000001';
+select pg_temp.check((select clinic_code from public.studies where id = '10000000-0000-0000-0000-000000000001') = 'EXAMPLE-2027X', 'a join code is stored in upper case');
+update public.studies set clinic_code = 'EXAMPLE-2027' where id = '10000000-0000-0000-0000-000000000001';
 select public.add_study_member('10000000-0000-0000-0000-000000000001', 'other-lab@example.org', 'collaborator');
 select pg_temp.check((select count(*) from public.study_team('10000000-0000-0000-0000-000000000001')) = 2, 'the owner adds a collaborator by email');
+do $$ begin
+  perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'collaborator');
+  raise exception 'FAILED: added an account whose email was never confirmed';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only accounts with a confirmed email join a team';
+end $$;
 do $$ begin
   update public.study_researchers set role = 'collaborator'
   where study_id = '10000000-0000-0000-0000-000000000001' and user_id = auth.uid();
@@ -211,6 +503,81 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a study keeps at least one owner';
 end $$;
+
+-- Chat: a researcher writes only as the researcher, and nobody edits a message
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text)
+  values (current_setting('t.pid')::uuid, 'participant', 'pretending to be the participant');
+  raise exception 'FAILED: a researcher wrote as a participant';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a researcher cannot write as a participant';
+end $$;
+insert into public.chat_messages (participant_id, sender_type, text)
+values (current_setting('t.pid')::uuid, 'researcher', 'Hello');
+select pg_temp.check((select count(*) from public.chat_messages where sender_type = 'researcher') = 1, 'a researcher writes a message');
+update public.chat_messages set is_read = true where sender_type = 'researcher';
+select pg_temp.check((select is_read from public.chat_messages where sender_type = 'researcher'), 'a researcher marks messages read');
+do $$ begin
+  update public.chat_messages set text = 'edited' where sender_type = 'researcher';
+  raise exception 'FAILED: a chat message was edited';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: chat messages cannot be edited';
+end $$;
+
+-- A participant made through the API gets a server-made code
+with i as (
+  insert into public.participants (access_code, study_id)
+  values ('ABC123', '10000000-0000-0000-0000-000000000001') returning access_code
+) select set_config('t.new_code', (select access_code from i), true);
+select pg_temp.check(current_setting('t.new_code') ~ '^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$',
+  'a code made by a researcher''s client is replaced by the server''s');
+do $$ begin
+  insert into public.participants (study_id, auth_id)
+  values ('10000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-00000000000e');
+  raise exception 'FAILED: a participant was created with a chosen sign-in';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant''s sign-in is set only by the joining functions';
+end $$;
+delete from public.participants where access_code <> current_setting('t.code');
+reset role;
+
+-- Moving to a new phone with the code ---------------------------------------------------------
+select pg_temp.as_user('90000000-0000-0000-0000-000000000009');
+set local role authenticated;
+select pg_temp.check((public.link_anonymous_participant('AAAAA-BBBBB', '90000000-0000-0000-0000-000000000009')->>'error') = 'invalid_code',
+  'a wrong code returns invalid_code');
+select public.link_anonymous_participant('CCCCC-DDDDD', '90000000-0000-0000-0000-000000000009');
+select public.link_anonymous_participant('EEEEE-FFFFF', '90000000-0000-0000-0000-000000000009');
+select public.link_anonymous_participant('GGGGG-HHHHH', '90000000-0000-0000-0000-000000000009');
+select public.link_anonymous_participant('JJJJJ-KKKKK', '90000000-0000-0000-0000-000000000009');
+select pg_temp.check((public.link_anonymous_participant(current_setting('t.code'), '90000000-0000-0000-0000-000000000009')->>'error') = 'too_many_attempts',
+  'after five wrong codes even the right one waits');
+select pg_temp.check((select count(*) from public.participants) = 0, 'and nothing was moved');
+do $$ begin
+  perform public.link_anonymous_participant(current_setting('t.code'), 'e0000000-0000-0000-0000-00000000000e');
+  raise exception 'FAILED: linked someone else''s sign-in';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: the sign-in must be the caller''s own';
+end $$;
+reset role;
+
+select pg_temp.as_user('91000000-0000-0000-0000-000000000091');
+set local role authenticated;
+select pg_temp.check(
+  (public.link_anonymous_participant(replace(lower(current_setting('t.code')), '-', ''), '91000000-0000-0000-0000-000000000091')->>'participant_code') = current_setting('t.code'),
+  'a code typed without the hyphen and in lower case moves the participant');
+select pg_temp.check((select count(*) from public.participants) = 1, 'the new phone sees the participant');
+reset role;
+
+-- And back, so the later checks still run as the first participant
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+select pg_temp.check((public.link_anonymous_participant(current_setting('t.code'), 'd0000000-0000-0000-0000-00000000000d')->>'participant_id') is not null,
+  'a participant can move back');
 reset role;
 
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
@@ -304,6 +671,13 @@ do $$ begin
 exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a closed study takes no new answers';
+end $$;
+do $$ begin
+  update public.responses set answer_value = '{"value": 99}';
+  raise exception 'FAILED: an answer was corrected in a closed study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a closed study takes no corrections either';
 end $$;
 reset role;
 

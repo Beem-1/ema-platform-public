@@ -5,11 +5,14 @@ import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../utils/supabase';
 import { StatusBar } from 'expo-status-bar';
-import { BRAND } from '../constants/brand';
+import { BRAND, SCREEN_RADIUS } from '../constants/brand';
 import { ThemeProvider, useTenantTheme } from '../constants/ThemeContext';
 import { SheetDimProvider } from '../constants/motion';
 import { SwipeToastProvider } from '../components/SwipeToast';
+// Side effect: captures the browser's install prompt before any screen mounts
+import '../utils/installPrompt';
 
 function AppShell() {
   const [isReady, setIsReady] = useState(false);
@@ -22,7 +25,10 @@ function AppShell() {
   useEffect(() => {
     async function checkAuth() {
       try {
-        const code = await AsyncStorage.getItem('participant_code');
+        const storedCode = await AsyncStorage.getItem('participant_code');
+        // A stored code without a session (expired or removed) is not signed in.
+        const { data: sessionData } = await supabase.auth.getSession();
+        const code = storedCode && sessionData.session ? storedCode : null;
         const inAppGroup = segments[0] === '(app)';
         const isSessionDate = segments[0] === 'session-date';
         const isPrivacy = segments[0] === 'privacy';
@@ -163,7 +169,7 @@ const styles = StyleSheet.create({
   appViewportWide: {
     maxWidth: 420,
     maxHeight: 860,
-    borderRadius: 38,
+    borderRadius: SCREEN_RADIUS,
     borderWidth: 1,
     shadowOffset: { width: 0, height: 24 },
     shadowOpacity: 0.24,

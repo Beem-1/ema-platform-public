@@ -48,3 +48,26 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     </button>
   );
 });
+
+/** Blur-masked label swap for Copy → Copied ✓ / Save → Saved ✓ without width jitter. */
+export function ButtonStatusLabel({
+  active,
+  idle,
+  done,
+  minWidth,
+}: {
+  active: boolean;
+  idle: React.ReactNode;
+  done: React.ReactNode;
+  minWidth?: string;
+}) {
+  return (
+    <span
+      className="btn-status-swap"
+      data-active={active ? 'true' : undefined}
+      style={minWidth ? { minWidth } : undefined}
+    >
+      {active ? done : idle}
+    </span>
+  );
+}

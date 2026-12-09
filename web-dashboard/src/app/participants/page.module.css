@@ -33,21 +33,28 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: left;
 }
 
 .table th,
 .table td {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--surface-border);
 }
 
 .table th {
-  background-color: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background-color: var(--popover-glass);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
   font-weight: 600;
-  font-size: var(--text-sm);
-  color: var(--foreground);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--foreground-muted);
 }
 
@@ -58,13 +65,45 @@
   }
 }
 
-.table tbody tr {
-  background-color: var(--background);
-  transition: background-color 0.2s;
+/* The container cannot clip (it would cut off the row menu), so the corner cells
+   follow its curve themselves. Row colours live on the cells for the same reason. */
+.table thead th:first-child {
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
 }
 
-.table tbody tr:hover {
-  background-color: var(--surface);
+.table thead th:last-child {
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+}
+
+.table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: calc(var(--radius-lg) - 1px);
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody td {
+  background-color: var(--background);
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .table tbody tr:hover td {
+    background-color: var(--surface);
+  }
+}
+
+.table tbody tr.rowSelected td {
+  background-color: var(--accent-sage-subtle);
 }
 
 .badge {
@@ -77,67 +116,39 @@
   text-transform: capitalize;
 }
 
-/* Per-row overflow menu (native <details>, closes on outside click via the page handler) */
-.rowMenu {
-  position: relative;
-  display: inline-block;
-}
-
-.rowMenu > summary {
-  list-style: none;
-}
-
-.rowMenu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.rowMenuList {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--space-1));
-  z-index: 20;
-  min-width: 220px;
-  padding: var(--space-1);
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-}
-
-.rowMenuList button {
+.floatingBulkBar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 90;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--foreground);
-  font: inherit;
-  font-size: var(--text-md);
-  cursor: pointer;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--popover-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-floating);
 }
 
-/* Narrow screens: the table scrolls sideways, which would clip a floating menu.
-   Let the menu open in the flow of the cell instead. */
-@media (max-width: 900px) {
-  .rowMenuList {
-    position: static;
-    margin-top: var(--space-1);
-    min-width: 0;
-    box-shadow: none;
-  }
-
-  .rowMenuList button {
-    min-height: 44px;
-  }
+.inspectorSection {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.rowMenuList button:hover {
-  background: var(--surface-muted);
+.inspectorKicker {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--foreground-subtle);
 }
 
 .badgeActive {
@@ -150,12 +161,112 @@
   color: var(--foreground-muted);
 }
 
-.codeContainer {
-  font-family: var(--font-mono), monospace;
-  background: var(--surface-border);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  letter-spacing: 0.1em;
+@media (prefers-reduced-transparency: reduce) {
+  .table th,
+  .floatingBulkBar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Row actions: one segmented control, so every row has the same compact shape */
+.rowActions {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr 36px;
+  align-items: stretch;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+}
+
+.rowActionMore {
+  padding: 0;
+}
+
+.rowAction:active {
+  transform: scale(0.96);
+  background: var(--surface-muted);
+}
+
+.rowAction:focus-visible {
+  outline: 2px solid var(--accent-sage-deep);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rowAction:hover {
+    background: var(--surface-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowAction:active {
+    transform: none;
+  }
+}
+
+/* A 13px box is too small a target: the surrounding label takes the click. */
+.checkHit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px;
+  cursor: pointer;
+}
+
+.checkHit input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* Beside the sidebar, smaller windows have no room for the button texts: keep the
+   icons (the texts stay readable to screen readers, and the tooltips remain). */
+@media (min-width: 1024px) and (max-width: 1120px), (min-width: 1024px) and (max-width: 1280px) and (hover: none) {
+  .table th,
+  .table td {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .rowActions {
+    grid-template-columns: 36px 36px 36px;
+  }
+
+  .rowAction {
+    padding: 0;
+  }
+
+  .rowActionLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

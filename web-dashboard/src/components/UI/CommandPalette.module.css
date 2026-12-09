@@ -1,0 +1,133 @@
+/* Zero open/close animation on Command Palette (keyboard-initiated 100+/day rule). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: var(--sheet-scrim);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 110px) var(--space-4) var(--space-6);
+}
+
+.dialog {
+  width: min(580px, 100%);
+  border-radius: var(--radius-lg);
+  background: var(--popover-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-floating);
+  overflow: hidden;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.searchIcon {
+  color: var(--foreground-muted);
+  flex-shrink: 0;
+}
+
+.input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  outline: none;
+}
+
+/* The whole dialog is the search field (as in Spotlight): no ring around the
+   text itself. The global focus ring would otherwise win on specificity. */
+.input:focus,
+.input:focus-visible {
+  outline: none;
+}
+
+.input {
+  caret-color: var(--accent-sage-deep);
+}
+
+.input::placeholder {
+  color: var(--foreground-subtle);
+}
+
+.kbdHint {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  border: 1px solid var(--surface-border);
+  color: var(--foreground-muted);
+  flex-shrink: 0;
+}
+
+.list {
+  max-height: min(400px, 56vh);
+  overflow-y: auto;
+  padding: var(--space-2);
+}
+
+.empty {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+}
+
+.groupHeading {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--foreground-subtle);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.item[data-selected='true'] {
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+}
+
+.itemLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.itemMeta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--foreground-muted);
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dialog {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

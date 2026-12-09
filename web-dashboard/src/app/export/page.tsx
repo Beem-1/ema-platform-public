@@ -14,6 +14,7 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { buildStudyExport, downloadCsv } from '@/utils/exportStudy';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { Switch } from '@/components/UI/Switch';
 import { logAudit } from '@/utils/audit';
 
 function slug(s: string) {
@@ -250,7 +251,7 @@ export default function ExportPage() {
   return (
     <div className="fade-in">
       <header style={{ marginBottom: 'var(--space-6)' }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Data Export &amp; Analysis Kit</h1>
+        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{'Data Export & Analysis Kit'}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
           {activeStudy
             ? `Analysis-ready UTF-8 CSV deliverables and starter scripts for "${activeStudy.name}"`
@@ -270,7 +271,7 @@ export default function ExportPage() {
           },
           {
             label: 'SPSS / JASP / Jamovi',
-            text: 'Import "-answers.csv" as a long-format dataset (one row per question answered) and use "-codebook.csv" to see every question’s exact scale anchors and units.',
+            text: 'Import "-answers.csv" (one row per answer) and use "-codebook.csv" to see every question’s exact scale anchors and units.',
           },
           {
             label: 'R & Python (Multilevel Models)',
@@ -278,7 +279,7 @@ export default function ExportPage() {
           },
           {
             label: 'Paper Methods Section',
-            text: 'Open "-compliance.csv" to copy-paste your cohort’s exact prompt completion rate (%), missed prompts, and median response latency (seconds) straight into your manuscript.',
+            text: 'Open "-compliance.csv" to copy-paste your participants’ exact completion rate (%), missed surveys, and median time to answer (seconds) straight into your manuscript.',
           },
         ]}
         tip="Leave 'Include Test Participants' unchecked for your final analysis so your own trial runs stay out of your real research dataset."
@@ -298,7 +299,7 @@ export default function ExportPage() {
             <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>1. Answers (-answers.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
-            Long-format row per answer keyed by anonymous ID. Includes{' '}
+            One row per answer, with the anonymous participant code. Includes{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>study_day</code>,{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>, and{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>response_latency_sec</code>.
@@ -312,17 +313,17 @@ export default function ExportPage() {
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
             Complete variable dictionary of every survey item, wording, slider/Likert anchors, units, optional flags, and conditional{' '}
-            <code style={{ fontFamily: 'var(--font-mono)' }}>show_if</code> rules.
+            <code style={{ fontFamily: 'var(--font-mono)' }}>show_if</code>{' '}rules.
           </p>
         </div>
 
         <div className="bento-card" style={{ padding: 'var(--space-5)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
             <BarChart3 size={20} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>3. Adherence (-compliance.csv)</h3>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)' }}>3. Answer rate (-compliance.csv)</h3>
           </div>
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
-            Per-participant summary of prompts due, completed, missed, adherence %, and median response latency ready for publication reporting.
+            For each participant: surveys sent, answered and missed, answer rate %, and median time to answer. Ready for your methods section.
           </p>
         </div>
       </div>
@@ -345,7 +346,7 @@ export default function ExportPage() {
         >
           <ShieldCheck size={17} style={{ flexShrink: 0 }} />
           <span>
-            UTF-8 with BOM for direct opening in Excel, R, SPSS, Stata, JASP, or Python — zero broken characters.
+            Opens correctly in Excel, R, SPSS, Stata, JASP and Python, including letters like ä and ö.
           </span>
         </div>
 
@@ -353,17 +354,16 @@ export default function ExportPage() {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 'var(--space-2)',
+            gap: 'var(--space-3)',
             marginBottom: 'var(--space-5)',
             cursor: 'pointer',
             fontWeight: 500,
           }}
         >
-          <input
-            type="checkbox"
+          <Switch
+            ariaLabel="Include accounts flagged as Test Participants"
             checked={includeTest}
-            onChange={(e) => setIncludeTest(e.target.checked)}
-            style={{ width: 17, height: 17 }}
+            onCheckedChange={setIncludeTest}
           />
           <span>Include accounts flagged as Test Participants</span>
         </label>
@@ -400,11 +400,11 @@ export default function ExportPage() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Eye size={17} style={{ color: 'var(--accent-sage-deep)' }} />
-            <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Live Data Preview (First 5 Rows)</h2>
+            <h2 style={{ margin: 0, fontSize: 'var(--text-base)' }}>Preview: first 5 rows</h2>
           </div>
           {previewData && (
             <span className="code-chip tabular-nums">
-              {previewData.answerCount} total answer rows · {previewData.participantCount} participant(s)
+              {(previewData.answerCount === 1 ? `${previewData.answerCount} answer row` : `${previewData.answerCount} answer rows`)} · {(previewData.participantCount === 1 ? `${previewData.participantCount} participant` : `${previewData.participantCount} participants`)}
             </span>
           )}
         </div>
@@ -415,7 +415,7 @@ export default function ExportPage() {
           </div>
         ) : parsedPreview.rows.length === 0 ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            No recorded answers yet for the current filter. Try toggling &ldquo;Include Test Participants&rdquo; or submit a survey in the Participant App.
+            No recorded answers yet for the current filter. Try toggling “Include Test Participants” or submit a survey in the Participant App.
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' }}>

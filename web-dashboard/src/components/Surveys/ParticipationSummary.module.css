@@ -1,0 +1,136 @@
+.card {
+  padding: var(--space-6);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.header p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+}
+
+.scroll {
+  margin-top: var(--space-4);
+  max-height: 360px;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.selected td {
+  background: var(--surface-muted);
+}
+
+.pick {
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--duration-press-out) var(--ease-out);
+}
+
+.pick:active {
+  transform: scale(0.96);
+  transition-duration: var(--duration-press-in);
+}
+
+.pick[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.muted {
+  color: var(--foreground-muted);
+}
+
+.missed {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.empty {
+  text-align: center;
+  color: var(--foreground-muted);
+}
+
+/* Phones: each person is a small card, so no column falls off the screen. */
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--surface-border);
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table td:first-child,
+  .table .empty {
+    grid-column: 1 / -1;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 500;
+    color: var(--foreground-muted);
+  }
+}

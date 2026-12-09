@@ -28,7 +28,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   accentColor: BRAND.colors.sage,
   colorScheme: 'light',
   isDark: false,
-  themePreference: 'system',
+  themePreference: 'light',
   colors: BRAND.colors,
   chartColors: BRAND.chart,
   setThemePreference: async () => {},
@@ -39,7 +39,7 @@ export const useTenantTheme = () => useContext(ThemeContext);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('light');
 
   useEffect(() => {
     setHydrated(true);

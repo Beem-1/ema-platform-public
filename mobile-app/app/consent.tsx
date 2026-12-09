@@ -15,13 +15,15 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../components/AppText';
 import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
 import { TopScrollFade } from '../components/TopScrollFade';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { supabase } from '../utils/supabase';
 import { CONSENT_TEXTS } from '../constants/consentTexts';
 import { studyText, textsForClinicCode } from '../utils/studyTexts';
@@ -134,13 +136,11 @@ export default function ConsentScreen() {
         .eq('id', participantId);
     }
 
+    // The code is the participant's sign-in on a new phone: keep it out of the
+    // URL (browser history) and hand it to the next screen through storage.
+    await AsyncStorage.setItem(PENDING_CODE_KEY, data.participant_code).catch(() => {});
     setLoading(false);
-    router.push({
-      pathname: '/participant-id',
-      params: {
-        participantCode: data.participant_code,
-      },
-    });
+    router.replace('/participant-id');
   };
 
   const highlights = [t('consent.point_1'), t('consent.point_2'), t('consent.point_3')];

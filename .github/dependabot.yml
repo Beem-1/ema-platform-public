@@ -1,0 +1,24 @@
+# Weekly pull requests for dependency updates; security fixes come as soon as
+# an advisory is published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /mobile-app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      expo:
+        patterns: ['expo', 'expo-*', '@expo/*', 'react-native', 'react-native-*']
+  - package-ecosystem: npm
+    directory: /web-dashboard
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      next:
+        patterns: ['next', 'eslint-config-next', 'react', 'react-dom']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

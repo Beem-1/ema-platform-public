@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { Text } from './AppText';
@@ -41,9 +41,9 @@ export function VasSlider({
 
   const handleStepChange = (raw: number) => {
     const rounded = Math.round(raw);
-    if (!touched && Platform.OS !== 'web') {
+    if (!touched) {
       Haptics.selectionAsync();
-    } else if ((rounded === min || rounded === max) && rounded !== value && Platform.OS !== 'web') {
+    } else if ((rounded === min || rounded === max) && rounded !== value) {
       Haptics.selectionAsync();
     }
     onChange(rounded);

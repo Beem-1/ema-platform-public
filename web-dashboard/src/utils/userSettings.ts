@@ -1,3 +1,5 @@
+import { setDisplayPreferences } from '@/utils/format';
+
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type DensityPreference = 'comfortable' | 'compact';
 export type TimeFormatPreference = '24h' | '12h';
@@ -22,7 +24,7 @@ export const DEFAULT_SETTINGS: ResearcherSettings = {
   showUnreadBadge: true,
 };
 
-export const TIMEZONE_OPTIONS = [
+const LISTED_ZONES = [
   { value: 'Europe/Helsinki', label: 'Helsinki (EET/EEST)' },
   { value: 'Europe/Stockholm', label: 'Stockholm (CET/CEST)' },
   { value: 'Europe/London', label: 'London (GMT/BST)' },
@@ -30,6 +32,14 @@ export const TIMEZONE_OPTIONS = [
   { value: 'America/New_York', label: 'New York (ET)' },
   { value: 'America/Los_Angeles', label: 'Los Angeles (PT)' },
 ];
+
+// Researchers outside the listed zones can still choose their own clock.
+const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const TIMEZONE_OPTIONS =
+  !deviceZone || LISTED_ZONES.some((z) => z.value === deviceZone)
+    ? LISTED_ZONES
+    : [...LISTED_ZONES, { value: deviceZone, label: `This computer (${deviceZone.replace(/_/g, ' ')})` }];
 
 export function loadResearcherSettings(): ResearcherSettings {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
@@ -49,8 +59,16 @@ export function loadResearcherSettings(): ResearcherSettings {
   return DEFAULT_SETTINGS;
 }
 
+function applyTimeSettings(settings: ResearcherSettings) {
+  setDisplayPreferences({ timeZone: settings.timezone, hour12: settings.timeFormat === '12h' });
+}
+
+// Stored time settings must be in place before the first date is drawn.
+if (typeof window !== 'undefined') applyTimeSettings(loadResearcherSettings());
+
 export function saveResearcherSettings(next: ResearcherSettings) {
   if (typeof window === 'undefined') return;
+  applyTimeSettings(next);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     localStorage.setItem('ema_theme', next.theme === 'dark' ? 'dark' : 'light');

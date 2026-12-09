@@ -67,6 +67,36 @@
   /* Aliases: re-declared so they re-resolve under the dark theme. */
   --border-subtle: var(--surface-border);
   --border-strong: var(--surface-border-strong);
+  --transform-origin: center;
+  --anchor-width: 200px;
+  --stagger-delay: 0ms;
+  --scrollbar-thumb: var(--surface-border-strong);
+  --scrollbar-track: transparent;
+}
+
+/* Accessibility: Reduced transparency & high contrast adaptations (Apple §14) */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme='dark'] {
+    --chrome-glass: var(--background);
+    --chrome-pill-track: var(--surface-muted);
+    --popover-glass: var(--surface);
+    --drawer-glass: var(--surface);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme='dark'] {
+    --surface-border: var(--surface-border-strong);
+    --border-subtle: var(--surface-border-strong);
+    --foreground-secondary: var(--foreground);
+    --foreground-muted: var(--foreground);
+    --foreground-subtle: var(--foreground);
+    --chrome-glass: var(--background);
+    --popover-glass: var(--surface);
+    --drawer-glass: var(--surface);
+  }
 }
 
 [data-density='compact'] {
@@ -77,20 +107,60 @@
   border-radius: var(--radius-md);
 }
 
-html, body {
+html {
   min-height: 100%;
   margin: 0;
   padding: 0;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  /* Phones: no grey flash on tap, no font inflation in landscape */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+a,
+button,
+[role='button'],
+summary {
+  touch-action: manipulation;
+}
+
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
+  }
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-full);
+  }
+  html::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-size-adjust: from-font;
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
   font-feature-settings: 'cv02', 'cv03', 'cv04';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent-sage) 28%, transparent);
+  color: var(--foreground);
 }
 
 /* Form controls and code do not inherit the page font by default (browsers fall
@@ -109,11 +179,37 @@ kbd,
 samp,
 pre {
   font-family: var(--font-mono);
+  font-size-adjust: from-font;
 }
 
+/* Apple WWDC20 optical typography: size-specific tracking + unitless inverse leading */
 h1, h2, h3, h4, .display-font {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-size-adjust: from-font;
+  line-height: var(--leading-heading);
+  text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: var(--tracking-h1);
+  line-height: var(--leading-display);
+}
+
+h2 {
+  letter-spacing: var(--tracking-h2);
+}
+
+h3, h4 {
+  letter-spacing: var(--tracking-h3);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.prose {
+  max-width: 68ch;
+  text-wrap: pretty;
 }
 
 .tabular-nums {
@@ -143,18 +239,27 @@ a {
   box-shadow: var(--shadow-sm);
 }
 
-/* Pill Buttons (CoreFlow / Obsidian + White Pill Aesthetic) */
+/* Pill Buttons (CoreFlow / Obsidian + White Pill Aesthetic + Apple Tactile Press) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 36px;
   padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-full);
   font-family: var(--font-sans);
   font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.2;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform var(--duration-press-out) var(--ease-out);
   cursor: pointer;
   border: 1px solid var(--surface-border);
   background-color: var(--surface);
@@ -163,9 +268,17 @@ a {
   white-space: nowrap;
 }
 
-.btn:hover:not(:disabled) {
-  background-color: var(--surface-muted);
-  border-color: var(--surface-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background-color: var(--surface-muted);
+    border-color: var(--surface-border-strong);
+  }
+}
+
+.btn:active:not(:disabled),
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
 }
 
 .btn:disabled {
@@ -179,11 +292,11 @@ a {
   border-color: transparent;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-hover);
-  border-color: transparent;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+    border-color: transparent;
+  }
 }
 
 /* Secondary is the base .btn look; the class exists so variants are explicit. */
@@ -199,9 +312,11 @@ a {
   border-color: transparent;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background-color: var(--surface-muted);
-  border-color: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--surface-muted);
+    border-color: transparent;
+  }
 }
 
 .btn-sage {
@@ -210,9 +325,11 @@ a {
   border-color: transparent;
 }
 
-.btn-sage:hover:not(:disabled) {
-  background-color: var(--primitive-sage-600);
-  color: var(--primitive-white);
+@media (hover: hover) and (pointer: fine) {
+  .btn-sage:hover:not(:disabled) {
+    background-color: var(--primitive-sage-600);
+    color: var(--primitive-white);
+  }
 }
 
 .btn-danger {
@@ -221,12 +338,15 @@ a {
   border-color: transparent;
 }
 
-.btn-danger:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--danger) 18%, var(--danger-bg));
+@media (hover: hover) and (pointer: fine) {
+  .btn-danger:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--danger) 18%, var(--danger-bg));
+  }
 }
 
 /* Sizes */
 .btn-sm {
+  min-height: 30px;
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
 }
@@ -256,6 +376,23 @@ a {
   animation: btn-spin 0.7s linear infinite;
 }
 
+.btn-status-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  transition: filter 160ms ease, opacity 160ms ease;
+}
+
+.btn-status-swap[data-active='true'] {
+  animation: statusBlurIn 180ms var(--ease-out);
+}
+
+@keyframes statusBlurIn {
+  from { filter: blur(2px); opacity: 0.65; }
+  to { filter: blur(0); opacity: 1; }
+}
+
 @keyframes btn-spin {
   to { transform: rotate(360deg); }
 }
@@ -283,9 +420,20 @@ a {
 .ema-select:focus,
 .ema-textarea:focus {
   outline: none;
-  background: var(--surface);
+  /* colour only: the shorthand would reset the select arrow's size and position */
+  background-color: var(--surface);
   border-color: var(--accent-sage);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primitive-sage-500) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primitive-sage-500) 22%, transparent);
+}
+
+.ema-input:user-invalid,
+.ema-select:user-invalid,
+.ema-textarea:user-invalid,
+.ema-input[aria-invalid='true'],
+.ema-select[aria-invalid='true'],
+.ema-textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 18%, transparent);
 }
 
 /* Native controls follow the palette: checkboxes, radios, pickers and select arrows. */
@@ -379,12 +527,18 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
 }
 
 .fade-in {
-  animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  /* backwards, not forwards: a retained transform would trap fixed drawers inside the page */
+  animation: fadeIn 220ms var(--ease-out) backwards;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: scale(0.985) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes reducedFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .spin {
@@ -396,12 +550,94 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
   to { transform: rotate(360deg); }
 }
 
+/* Reduced motion: gentler opacity crossfade, never remove comprehension feedback */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .fade-in {
+    animation: reducedFade 160ms ease backwards;
   }
+
+  .btn,
+  .pressable {
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+
+  .btn:active:not(:disabled),
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+
+  body[data-sheet-open='true'] #app-shell-frame {
+    transform: none;
+  }
+}
+
+/* Page shell: header above content; on wide windows a sidebar takes the left column. */
+#app-shell-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#main-content {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-7) var(--space-12);
+}
+
+@media (min-width: 1024px) and (min-height: 480px) {
+  #app-shell-frame {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  #app-shell-frame > header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  #app-shell-frame > aside {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #app-shell-frame > main {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  /* Page titles start at their capitals, on the same line as the sidebar and the cards.
+     Browsers without text-box leave the usual few pixels above the letters. */
+  :where(#main-content) h1 {
+    text-box: trim-start cap alphabetic;
+  }
+
+  /* Header buttons (back, actions) hang from that line too, instead of centring lower */
+  #main-content > div > header,
+  #main-content > div > header > div {
+    align-items: flex-start;
+  }
+}
+
+/* Without hover the sidebar names stay visible and need their own column */
+@media (min-width: 1024px) and (min-height: 480px) and (hover: none) {
+  #app-shell-frame {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+  }
+}
+
+/* Apple §12: Subtle background push-back when a sheet or drawer is presented */
+#app-shell-frame {
+  transition: transform 320ms var(--ease-drawer);
+  transform-origin: center top;
+}
+
+body[data-sheet-open='true'] #app-shell-frame {
+  transform: scale(0.988);
 }
 
 /* Accessibility: Keyboard focus rings & Skip-to-content */
@@ -435,9 +671,40 @@ textarea:focus-visible,
   top: 1rem;
 }
 
+/* Narrow phones, and any layout without the sidebar (tablets, phones in landscape):
+   the tab bar is shown, so keep content clear of it and of the notch. */
 @media (max-width: 640px) {
   #main-content {
-    padding: var(--space-4) var(--space-4) var(--space-10) !important;
+    padding: var(--space-4) var(--space-4) var(--space-10);
+  }
+}
+
+@media not all and (min-width: 1024px) and (min-height: 480px) {
+  #main-content {
+    /* Keep content clear of the home indicator and landscape notch (needs viewport-fit=cover) */
+    /* plus the phone tab bar (~60px) */
+    padding-bottom: calc(var(--space-10) + 60px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--space-7), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--space-7), env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  #main-content {
+    padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+  }
+}
+
+/* iOS zooms the page when an input under 16px gets focus */
+@media (pointer: coarse) {
+  .ema-input,
+  .ema-select,
+  .ema-textarea,
+  input,
+  select,
+  textarea {
+    font-size: max(16px, var(--text-md));
   }
 }
 
@@ -454,5 +721,79 @@ textarea:focus-visible,
 
   .code-chip {
     min-height: 44px;
+  }
+}
+
+/* Read by screen readers, invisible on screen */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Phones: tables marked .table-cards become one card per row.
+   Cells with data-label show it as a small caption; cells without one span the full card. */
+@media (max-width: 640px) {
+  div:has(> table.table-cards) {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  table.table-cards,
+  table.table-cards tbody {
+    display: block;
+    width: 100%;
+  }
+
+  table.table-cards thead {
+    display: none;
+  }
+
+  table.table-cards tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  table.table-cards tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1 1 100%;
+    min-width: 0;
+    /* !important: some tables style their cells inline */
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent;
+    text-align: left !important;
+  }
+
+  table.table-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    margin-right: var(--space-3);
+    color: var(--foreground-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps, 0.06em);
+    text-transform: uppercase;
+  }
+
+  /* Row actions sit at the bottom of the card, tappable */
+  table.table-cards tbody td:last-child:not([data-label]) {
+    justify-content: flex-end;
   }
 }

@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useId, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  AppState,
   FlatList,
   Platform,
   RefreshControl,
@@ -12,24 +11,21 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../../utils/haptics';
 import { Text } from '../../components/AppText';
-import ReminderSetup from '../../components/ReminderSetup';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopScrollFade } from '../../components/TopScrollFade';
 import { formatDate, formatTime } from '../../utils/format';
 import { getLocalizedField } from '../../utils/i18n';
-import { supabase } from '../../utils/supabase';
-import { registerWebPush } from '../../utils/webPush';
-import { getOfflineQueueCount, syncOfflineQueue } from '../../utils/offlineQueue';
-import { syncLocalNotificationsAndTimezone } from '../../hooks/usePushNotifications';
+import { useHomeSurveys } from '../../hooks/useHomeSurveys';
+import { useHomeWebSignals } from '../../hooks/useHomeWebSignals';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent } from '../../constants/motion';
+import ReminderSetup from '../../components/ReminderSetup';
 
 function TerracottaSelfCard({
   kicker,
@@ -97,237 +93,78 @@ function TerracottaSelfCard({
   );
 }
 
+function Banner({
+  title,
+  body,
+  danger,
+  icon,
+  link,
+  action,
+}: {
+  title: string;
+  body: string;
+  danger?: boolean;
+  icon?: React.ComponentProps<typeof Feather>['name'];
+  link?: { label: string; onPress: () => void };
+  action?: { icon: React.ComponentProps<typeof Feather>['name']; label?: string; onPress: () => void };
+}) {
+  const { colors } = useTenantTheme();
+  const accent = danger ? colors.danger : colors.sageDeep;
+  return (
+    <View
+      accessibilityRole={danger ? 'alert' : undefined}
+      style={[
+        styles.bannerCard,
+        danger
+          ? { backgroundColor: colors.surface, borderColor: colors.danger }
+          : { backgroundColor: colors.sageSubtle, borderColor: colors.borderStrong },
+      ]}
+    >
+      {icon ? <Feather name={icon} size={15} color={accent} /> : null}
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.bannerTitle, { color: accent }]}>{title}</Text>
+        <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>{body}</Text>
+        {link ? (
+          <PressableScale accessibilityRole="link" onPress={link.onPress} contentStyle={styles.bannerLink}>
+            <Text style={[styles.bannerLinkText, { color: accent }]}>{link.label}</Text>
+          </PressableScale>
+        ) : null}
+      </View>
+      {action ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          onPress={action.onPress}
+          contentStyle={styles.bannerIconBtn}
+        >
+          <Feather name={action.icon} size={15} color={accent} />
+        </PressableScale>
+      ) : null}
+    </View>
+  );
+}
+
 export default function HomeDashboard() {
-  const [pendingSurveys, setPendingSurveys] = useState<any[]>([]);
-  const [completedSurveys, setCompletedSurveys] = useState<any[]>([]);
-  const [eventSurveys, setEventSurveys] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'pending' | 'completed'>('pending');
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [participantCode, setParticipantCode] = useState<string | null>(null);
-  const [showInstallTip, setShowInstallTip] = useState(false);
-  const [pendingSyncCount, setPendingSyncCount] = useState(0);
-  const [nextUpcomingTime, setNextUpcomingTime] = useState<string | null>(null);
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
 
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const appState = useRef(AppState.currentState);
-  const fetchSurveysRef = useRef<(isRefresh?: boolean) => Promise<void>>(async () => {});
   const { t, i18n } = useTranslation();
   const { colors } = useTenantTheme();
-
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const isStandalone =
-        window.matchMedia?.('(display-mode: standalone)').matches ||
-        (window.navigator as any).standalone === true;
-      const dismissed = localStorage.getItem('ema_pwa_tip_dismissed') === 'true';
-      if (!isStandalone && !dismissed) {
-        setShowInstallTip(true);
-      }
-    }
-  }, []);
-
-  const installPlatform: 'ios' | 'android' | 'other' = (() => {
-    if (Platform.OS !== 'web' || typeof navigator === 'undefined') return 'other';
-    const ua = navigator.userAgent || '';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-    if (/Android/i.test(ua)) return 'android';
-    return 'other';
-  })();
-
-  const dismissInstallTip = () => {
-    setShowInstallTip(false);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      localStorage.setItem('ema_pwa_tip_dismissed', 'true');
-    }
-  };
-
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      registerWebPush();
-
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then((registrations) => {
-          for (const registration of registrations) {
-            registration.update();
-          }
-        });
-      }
-    }
-
-    const subscription = AppState.addEventListener('change', (nextAppState) => {
-      if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
-        fetchSurveysRef.current();
-      }
-      appState.current = nextAppState;
-    });
-
-    let handleWebFocus: () => void;
-    let handleSWMessage: (event: MessageEvent) => void;
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      handleWebFocus = () => {
-        if (document.visibilityState === 'visible') fetchSurveysRef.current();
-      };
-      handleSWMessage = (event: MessageEvent) => {
-        if (event.data && event.data.type === 'PUSH_RECEIVED') fetchSurveysRef.current();
-      };
-      document.addEventListener('visibilitychange', handleWebFocus);
-      window.addEventListener('focus', handleWebFocus);
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.addEventListener('message', handleSWMessage);
-      }
-    }
-
-    return () => {
-      subscription.remove();
-      if (Platform.OS === 'web' && typeof document !== 'undefined') {
-        if (handleWebFocus) {
-          document.removeEventListener('visibilitychange', handleWebFocus);
-          window.removeEventListener('focus', handleWebFocus);
-        }
-        if (handleSWMessage && 'serviceWorker' in navigator) {
-          navigator.serviceWorker.removeEventListener('message', handleSWMessage);
-        }
-      }
-    };
-  }, []);
-
-  const fetchSurveys = useCallback(
-    async (isRefresh = false) => {
-      if (!isRefresh) setLoading(true);
-      else setRefreshing(true);
-
-      const syncRes = await syncOfflineQueue();
-      setPendingSyncCount(syncRes.remaining ?? (await getOfflineQueueCount()));
-
-      const pId = await AsyncStorage.getItem('participant_id');
-      const pCode = await AsyncStorage.getItem('participant_code');
-      setParticipantCode(pCode);
-
-      if (!pId) {
-        setLoading(false);
-        setRefreshing(false);
-        return;
-      }
-
-      const { data: pRow } = await supabase
-        .from('participants')
-        .select('study_id, studies(schedule_mode)')
-        .eq('id', pId)
-        .maybeSingle();
-
-      const studyId = pRow?.study_id;
-      const studyRel = (pRow as any)?.studies;
-      const scheduleMode = studyRel?.schedule_mode || 'enrollment';
-
-      let surveysQuery = supabase
-        .from('surveys')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-      if (studyId) surveysQuery = surveysQuery.eq('study_id', studyId);
-
-      const { data: activeSurveys } = await surveysQuery;
-
-      const { data: responsesData } = await supabase
-        .from('responses')
-        .select('survey_id, created_at')
-        .eq('participant_id', pId);
-
-      const { data: scheduleData } = await supabase
-        .from('schedules')
-        .select('*, surveys(*)')
-        .eq('participant_id', pId);
-
-      if (scheduleData) {
-        syncLocalNotificationsAndTimezone(scheduleData, pId);
-      }
-
-      const completedEventSet = new Set(responsesData?.map((r) => r.survey_id) || []);
-      const events = activeSurveys?.filter((s) => s.trigger_type === 'event') || [];
-      setEventSurveys(
-        scheduleMode === 'anchor_event'
-          ? events.filter((s) => !completedEventSet.has(s.id))
-          : events
-      );
-
-      const now = new Date();
-      const pendingSch: any[] = [];
-      const completedSch: any[] = [];
-      let earliestFutureMs: number | null = null;
-
-      if (scheduleData) {
-        for (const sch of scheduleData) {
-          if (!sch.surveys || !sch.surveys.is_active) continue;
-
-          if (
-            (sch.status === 'pending' || sch.status === 'sent') &&
-            sch.expires_at &&
-            new Date(sch.expires_at) < now
-          ) {
-            await supabase.from('schedules').update({ status: 'missed' }).eq('id', sch.id);
-            continue;
-          }
-
-          const schItem = {
-            ...sch.surveys,
-            schedule_id: sch.id,
-            trigger_time: sch.trigger_time,
-            expires_at: sch.expires_at || null,
-            status: sch.status,
-          };
-
-          if (sch.status === 'completed') {
-            completedSch.push(schItem);
-          } else if (sch.status !== 'missed') {
-            const bufferNow = new Date(now.getTime() + 5 * 60000);
-            const triggerMs = new Date(sch.trigger_time).getTime();
-            if (
-              sch.status === 'sent' ||
-              (sch.status === 'pending' && triggerMs <= bufferNow.getTime())
-            ) {
-              pendingSch.push(schItem);
-            } else if (sch.status === 'pending' && triggerMs > bufferNow.getTime()) {
-              if (earliestFutureMs === null || triggerMs < earliestFutureMs) {
-                earliestFutureMs = triggerMs;
-              }
-            }
-          }
-        }
-      }
-
-      setNextUpcomingTime(earliestFutureMs ? new Date(earliestFutureMs).toISOString() : null);
-
-      const uniquePendingSch = Object.values(
-        pendingSch.reduce((acc, curr) => {
-          if (!acc[curr.id] || new Date(curr.trigger_time) > new Date(acc[curr.id].trigger_time)) {
-            acc[curr.id] = curr;
-          }
-          return acc;
-        }, {} as Record<string, any>)
-      );
-
-      uniquePendingSch.sort(
-        (a: any, b: any) => new Date(b.trigger_time).getTime() - new Date(a.trigger_time).getTime()
-      );
-      completedSch.sort(
-        (a, b) => new Date(b.trigger_time).getTime() - new Date(a.trigger_time).getTime()
-      );
-
-      setPendingSurveys(uniquePendingSch);
-      setCompletedSurveys(completedSch);
-
-      if (!isRefresh) setLoading(false);
-      else setRefreshing(false);
-    },
-    []
-  );
-
-  useEffect(() => {
-    fetchSurveysRef.current = fetchSurveys;
-  }, [fetchSurveys]);
+  const {
+    fetchSurveys,
+    pendingSurveys,
+    completedSurveys,
+    eventSurveys,
+    loading,
+    refreshing,
+    participantCode,
+    pendingSyncCount,
+    nextUpcomingTime,
+  } = useHomeSurveys();
+  const { canInstall, showInstallTip, notificationsBlocked, installPlatform, dismissInstallTip, handleInstall } =
+    useHomeWebSignals(fetchSurveys);
 
   useFocusEffect(
     useCallback(() => {
@@ -483,7 +320,7 @@ export default function HomeDashboard() {
           contentContainerStyle={[
             styles.listContent,
             {
-              paddingTop: Math.max(insets.top, 16) + 12,
+              paddingTop: Math.max(insets.top, 16) + 24,
               paddingBottom: Math.max(insets.bottom, 16) + 104,
             },
           ]}
@@ -525,7 +362,7 @@ export default function HomeDashboard() {
                   accessibilityRole="button"
                   accessibilityLabel={t('dashboard.account')}
                   onPress={() => {
-                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    Haptics.selectionAsync();
                     setLeaveSheetOpen(true);
                   }}
                   contentStyle={[
@@ -542,66 +379,33 @@ export default function HomeDashboard() {
                 </PressableScale>
               </View>
 
-              {/* Offline Sync Status Banner */}
               {pendingSyncCount > 0 ? (
-                <View
-                  style={[
-                    styles.bannerCard,
-                    {
-                      backgroundColor: colors.sageSubtle,
-                      borderColor: colors.borderStrong,
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.bannerTitle, { color: colors.sageDeep }]}>
-                      {t('dashboard.sync_waiting', { count: pendingSyncCount })}
-                    </Text>
-                    <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>
-                      {t('dashboard.sync_body')}
-                    </Text>
-                  </View>
-                  <PressableScale
-                    accessibilityRole="button"
-                    onPress={() => fetchSurveys(true)}
-                    contentStyle={styles.bannerIconBtn}
-                  >
-                    <Feather name="refresh-cw" size={15} color={colors.sageDeep} />
-                  </PressableScale>
-                </View>
+                <Banner
+                  title={t('dashboard.sync_waiting', { count: pendingSyncCount })}
+                  body={t('dashboard.sync_body')}
+                  action={{ icon: 'refresh-cw', onPress: () => fetchSurveys(true) }}
+                />
+              ) : null}
+
+              {notificationsBlocked ? (
+                <Banner
+                  danger
+                  icon="bell-off"
+                  title={t('notifications_blocked.title')}
+                  body={t(`notifications_blocked.body_${installPlatform}`)}
+                />
               ) : null}
 
               <ReminderSetup />
 
-              {/* Dismissible PWA Install Coach Banner (Web Only).
-                  On iPhone and iPad ReminderSetup shows the home screen steps. */}
+              {/* Dismissible PWA install tip (web only). On iPhone and iPad ReminderSetup shows the steps. */}
               {showInstallTip && installPlatform !== 'ios' ? (
-                <View
-                  style={[
-                    styles.bannerCard,
-                    {
-                      backgroundColor: colors.sageSubtle,
-                      borderColor: colors.borderStrong,
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.bannerTitle, { color: colors.sageDeep }]}>
-                      {t('install.title')}
-                    </Text>
-                    <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>
-                      {t(`install.body_${installPlatform}`)}
-                    </Text>
-                  </View>
-                  <PressableScale
-                    accessibilityRole="button"
-                    accessibilityLabel={t('install.dismiss')}
-                    onPress={dismissInstallTip}
-                    contentStyle={styles.bannerIconBtn}
-                  >
-                    <Feather name="x" size={15} color={colors.sageDeep} />
-                  </PressableScale>
-                </View>
+                <Banner
+                  title={t('install.title')}
+                  body={t(canInstall ? 'install.body_direct' : `install.body_${installPlatform}`)}
+                  link={canInstall ? { label: t('install.action'), onPress: handleInstall } : undefined}
+                  action={{ icon: 'x', label: t('install.dismiss'), onPress: dismissInstallTip }}
+                />
               ) : null}
 
               {/* Warm Terracotta Self-Initiated Entry Cards */}
@@ -769,6 +573,17 @@ const styles = StyleSheet.create({
   bannerBody: {
     fontSize: 12.5,
     lineHeight: 17,
+  },
+  bannerLink: {
+    minHeight: 44,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    marginBottom: -8,
+  },
+  bannerLinkText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   bannerIconBtn: {
     width: 40,

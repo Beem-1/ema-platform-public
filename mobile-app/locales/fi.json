@@ -4,7 +4,7 @@
     "welcome": "Liity tutkimukseen",
     "subtitle": "Syötä klinikan liittymiskoodi tai henkilökohtainen osallistujatunnuksesi. Emme kerää nimeä, sähköpostia tai puhelinnumeroa.",
     "label": "Tutkimuskoodi tai osallistujatunnus",
-    "placeholder": "esim. HEL-2026",
+    "placeholder": "KOODI",
     "paste": "Liitä",
     "paste_hint": "Voit liittää koko tekstiviestin tai sähköpostin — poimimme koodin automaattisesti.",
     "code_extracted": "Koodi {{code}} poimittu viestistä ✓",
@@ -17,6 +17,7 @@
     "error_auth_failed": "Kirjautuminen epäonnistui. Yritä uudelleen.",
     "error_invalid_code_title": "Virheellinen koodi",
     "error_invalid_code_long": "Syöttämääsi koodia ei tunnisteta tai se on vanhentunut.",
+    "error_too_many_attempts": "Liian monta väärää koodia. Odota 15 minuuttia ja yritä uudelleen.",
     "error_save_failed": "Istunnon tallennus epäonnistui."
   },
   "dashboard": {
@@ -58,12 +59,14 @@
     "self_sub": "Tallenna kuormitus- tai oiretilanne heti kun se ilmenee.",
     "account": "Tili ja tutkimuksen asetukset",
     "leave_title": "Keskeytä tutkimus tai kirjaudu ulos",
-    "leave_body": "Vedä alaspäin sulkeaksesi. Jos keskeytät tutkimuksen, voit halutessasi valita syyn tutkimuksen kehittämiseksi.",
-    "reason_notifications": "Liikaa ilmoituksia",
-    "reason_schedule": "Aikataulu ei sopinut",
-    "reason_long": "Kyselyt tuntuivat pitkiltä",
-    "reason_other": "Muu / en halua kertoa",
-    "reason_note": "Vapaaehtoinen lisäkommentti...",
+    "leave_body": "Jos keskeytät tutkimuksen, voit vastata alla oleviin kahteen kysymykseen ja auttaa tutkijoita kehittämään sitä. Sulje vetämällä yläreunan kahvasta alaspäin.",
+    "reason_question": "Mikä on tärkein syy tutkimuksen keskeyttämiseen?",
+    "reason_notifications": "Kyselymuistutuksia tuli liian usein",
+    "reason_schedule": "Aikataulu ei sopinut arkeeni",
+    "reason_long": "Kyselyt tuntuivat liian pitkiltä",
+    "reason_other": "Muu syy / en halua kertoa",
+    "reason_note_question": "Haluatko kertoa tutkijoille vielä jotain muuta?",
+    "reason_note": "Kirjoita vastauksesi tähän...",
     "withdraw": "Keskeytä tutkimus",
     "signout_only": "Vain kirjaudu ulos tältä laitteelta",
     "theme_label": "Ulkoasu",
@@ -88,16 +91,16 @@
     "subtitle": "Henkilökohtainen sitoutuminen ja vastaustrendi",
     "entries_label": "Tallennetut kirjaukset",
     "adherence_meta": "{{rate}} % sitoutuminen · {{open}} avoinna",
-    "all_metrics": "Kaikki",
     "export_csv": "Lataa CSV-raportti",
     "export_toast": "CSV-raportti tallennettu",
     "no_daily_data": "Päivittäistä numeerista dataa ei ole vielä kertynyt.",
-    "daily_progression": "Vastaustrendi",
-    "select_question": "Valitse vähintään yksi mittari alta.",
-    "scale_badge": "Skaalattu 0–100",
-    "toggle_questions": "Näytettävät mittarit",
+    "load_failed": "Raportin lataus epäonnistui. Avaa välilehti uudelleen yrittääksesi.",
     "notice_title": "Huomio",
     "notice_msg": "Suora CSV-tiedoston lataus toimii selain- ja PWA-versiossa.",
+    "weekdays": "Su,Ma,Ti,Ke,To,Pe,La",
+    "level_low": "Matala",
+    "level_mid": "Keski",
+    "level_high": "Korkea",
     "intervention_date": "Interventiopäivä"
   },
   "consent": {
@@ -173,10 +176,18 @@
   },
   "install": {
     "title": "Lisää Koti-valikkoon saadaksesi muistutukset",
+    "body_direct": "Saat kyselymuistutukset ajoissa.",
+    "action": "Asenna sovellus →",
     "body_ios": "Paina Jaa ja valitse “Lisää Koti-valikkoon”, niin saat kyselymuistutukset ajoissa.",
     "body_android": "Avaa selaimen valikko ja valitse “Asenna sovellus”, niin saat kyselymuistutukset ajoissa.",
     "body_other": "Asenna sovellus selaimen valikosta, niin saat kyselymuistutukset ajoissa.",
     "dismiss": "Sulje asennusvinkki"
+  },
+  "notifications_blocked": {
+    "title": "Ilmoitukset on estetty",
+    "body_ios": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset: Asetukset → Ilmoitukset → EMA.",
+    "body_android": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset: paina sovelluksen kuvaketta pitkään → Sovelluksen tiedot → Ilmoitukset.",
+    "body_other": "Et saa muistutusta uusista kyselyistä. Salli ilmoitukset selaimen sivustoasetuksista."
   },
   "reminders": {
     "later": "Myöhemmin",
@@ -191,10 +202,6 @@
       "title": "Ota muistutukset käyttöön",
       "body": "Sovellus muistuttaa, kun kysely on valmiina. Salli ilmoitukset, niin mikään ei jää väliin.",
       "button": "Salli ilmoitukset"
-    },
-    "blocked": {
-      "title": "Muistutukset ovat pois päältä",
-      "body": "Ilmoitukset on estetty tältä sovellukselta, joten muistutuksia ei tule. Voit sallia ne puhelimen tai selaimen asetuksista."
     }
   }
 }

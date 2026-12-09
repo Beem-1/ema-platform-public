@@ -46,7 +46,7 @@
   --surface-muted: #F6F8F3;
   --surface-border: #DDE3D6;
   --surface-border-strong: #C5D2B5;
-  --danger: #C53030;
+  --danger: #B91C1C;
   --danger-bg: #FEE2E2;
   --warning: #B45309;
   --warning-bg: #FEF3C7;
@@ -59,6 +59,12 @@
   --frame-edge: #B4C4A6;
   --plot-tint: #EEF4E8;
   --chrome-bg: rgba(238, 241, 234, 0.84);
+  --chrome-glass: rgba(238, 241, 234, 0.76);
+  --chrome-pill-track: rgba(255, 255, 255, 0.68);
+  --popover-glass: rgba(255, 255, 255, 0.88);
+  --drawer-glass: rgba(246, 248, 243, 0.92);
+  --glass-rim: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(197, 210, 181, 0.6);
   --sheet-scrim: rgba(15, 18, 14, 0.44);
   --dock-solid: #161A14;
   --dock-bg-top: rgba(24, 28, 22, 0.76);
@@ -99,18 +105,46 @@
   --text-2xl: 1.85rem;
   --text-3xl: 2.35rem;
 
+  --tracking-display: -0.032em;
+  --tracking-h1: -0.026em;
+  --tracking-h2: -0.02em;
+  --tracking-h3: -0.014em;
+  --tracking-body: 0em;
+  --tracking-caps: 0.06em;
+  --leading-display: 1.08;
+  --leading-heading: 1.2;
+  --leading-body: 1.5;
+  --leading-dense: 1.35;
+
   --chart-1: #0F0F0F;
   --chart-2: #2B6CB0;
   --chart-3: #C44D31;
   --chart-4: #46632E;
   --chart-5: #6B46C1;
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press-in: 90ms;
+  --duration-press-out: 160ms;
+  --duration-dock: 180ms;
+  --duration-segment: 240ms;
+  --duration-popover-enter: 160ms;
+  --duration-popover-exit: 120ms;
+  --duration-modal-enter: 220ms;
+  --duration-modal-exit: 160ms;
+  --duration-drawer: 320ms;
+  --duration-toast-enter: 260ms;
+  --duration-toast-exit: 200ms;
+
   --gradient-hero: radial-gradient(circle at 82% 20%, var(--primitive-sage-300) 0%, color-mix(in srgb, var(--primitive-sage-300) 0%, transparent) 48%), radial-gradient(circle at 18% 85%, var(--primitive-sage-800) 0%, color-mix(in srgb, var(--primitive-sage-800) 0%, transparent) 58%), linear-gradient(135deg, var(--primitive-sage-650) 0%, var(--primitive-sage-400) 55%, var(--primitive-sage-500) 100%);
 
-  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.03);
-  --shadow-sm: 0 4px 14px rgba(24, 34, 18, 0.04);
-  --shadow: 0 10px 30px rgba(24, 34, 18, 0.06);
-  --shadow-lg: 0 20px 48px rgba(24, 34, 18, 0.10);
+  --shadow-xs: 0 1px 2px rgba(15, 15, 15, 0.04), 0 0 0 1px rgba(24, 34, 18, 0.03);
+  --shadow-sm: 0 1px 2px rgba(24, 34, 18, 0.04), 0 4px 12px rgba(24, 34, 18, 0.04), 0 0 0 1px rgba(24, 34, 18, 0.04);
+  --shadow: 0 1px 3px rgba(24, 34, 18, 0.04), 0 10px 28px rgba(24, 34, 18, 0.06), 0 0 0 1px rgba(24, 34, 18, 0.04);
+  --shadow-lg: 0 2px 6px rgba(24, 34, 18, 0.05), 0 20px 48px rgba(24, 34, 18, 0.11), 0 0 0 1px rgba(24, 34, 18, 0.05);
+  --shadow-popover: 0 2px 6px rgba(24, 34, 18, 0.06), 0 18px 42px rgba(24, 34, 18, 0.13), 0 0 0 1px rgba(24, 34, 18, 0.06);
+  --shadow-floating: 0 4px 12px rgba(24, 34, 18, 0.08), 0 24px 60px rgba(24, 34, 18, 0.16), 0 0 0 1px rgba(24, 34, 18, 0.06);
 }
 
 [data-theme='dark'] {
@@ -151,6 +185,12 @@
   --frame-edge: #0E120D;
   --plot-tint: #20281D;
   --chrome-bg: rgba(18, 22, 17, 0.86);
+  --chrome-glass: rgba(18, 22, 17, 0.78);
+  --chrome-pill-track: rgba(26, 32, 24, 0.72);
+  --popover-glass: rgba(26, 32, 24, 0.90);
+  --drawer-glass: rgba(22, 27, 20, 0.92);
+  --glass-rim: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.11);
   --sheet-scrim: rgba(0, 0, 0, 0.64);
   --dock-solid: #1A2018;
   --dock-bg-top: rgba(44, 54, 41, 0.62);
@@ -160,7 +200,16 @@
   --dock-text: rgba(242, 245, 238, 0.64);
   --dock-text-active: #F2F5EE;
 
-  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.48);
+  --chart-1: #F2F5EE;
+  --chart-2: #63B3ED;
+  --chart-3: #F29B83;
+  --chart-4: #B5CE97;
+  --chart-5: #B794F4;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.26), 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.34), 0 14px 34px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.44), 0 24px 56px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-popover: 0 6px 18px rgba(0, 0, 0, 0.46), 0 22px 52px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-floating: 0 10px 26px rgba(0, 0, 0, 0.52), 0 28px 68px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }

@@ -1,5 +1,6 @@
 'use client';
 
+
 // global-error replaces the root layout, so load the brand fonts/tokens explicitly.
 import './globals.css';
 

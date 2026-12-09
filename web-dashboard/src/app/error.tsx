@@ -59,10 +59,10 @@ export default function AppError({
         </p>
         <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', justifyContent: 'center', marginTop: 'var(--space-2)' }}>
           <Button variant="primary" onClick={reset}>
-            <RotateCcw size={16} aria-hidden="true" /> Try again
+            <RotateCcw size={16} aria-hidden="true" />{' '}Try again
           </Button>
           <Link href="/" className={buttonClass({ variant: 'secondary' })}>
-            <Home size={16} aria-hidden="true" /> Dashboard
+            <Home size={16} aria-hidden="true" />{' '}Dashboard
           </Link>
         </div>
       </div>

@@ -1,0 +1,67 @@
+function evalCondition(
+  rule: { question_order: number; operator: string; value: any },
+  allQuestions: any[],
+  answers: Record<string, any>
+): boolean {
+  const depQ = allQuestions[rule.question_order];
+  if (!depQ) return true;
+  const actual = answers[depQ.id];
+  if (actual === null || actual === undefined || actual === '') return false;
+
+  const actualNum = Number(actual);
+  const targetNum = Number(rule.value);
+
+  switch (rule.operator) {
+    case 'eq':
+      return String(actual).toLowerCase() === String(rule.value).toLowerCase();
+    case 'neq':
+      return String(actual).toLowerCase() !== String(rule.value).toLowerCase();
+    case 'gt':
+      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum > targetNum;
+    case 'lt':
+      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum < targetNum;
+    case 'gte':
+      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum >= targetNum;
+    case 'lte':
+      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum <= targetNum;
+    default:
+      return true;
+  }
+}
+
+export function checkShowIf(
+  showIf: any,
+  allQuestions: any[],
+  answers: Record<string, any>
+): boolean {
+  if (!showIf) return true;
+  if (Array.isArray(showIf.all)) {
+    return showIf.all.every((r: any) => evalCondition(r, allQuestions, answers));
+  }
+  if (Array.isArray(showIf.any)) {
+    return showIf.any.some((r: any) => evalCondition(r, allQuestions, answers));
+  }
+  return evalCondition(showIf, allQuestions, answers);
+}
+
+/** Replaces {{q1}}, {{q2}}, ... tokens with prior answers (1-based question index). */
+export function resolvePiping(
+  text: string,
+  allQuestions: any[],
+  answers: Record<string, any>
+): string {
+  if (!text || !text.includes('{{')) return text;
+  return text.replace(/\{\{\s*q(\d+)\s*\}\}/gi, (_match, numStr) => {
+    const idx = Number(numStr) - 1;
+    const q = allQuestions[idx];
+    if (!q) return '';
+    const val = answers[q.id];
+    if (val === null || val === undefined || val === '') return '—';
+    return Array.isArray(val) ? val.join(', ') : String(val);
+  });
+}
+
+/** True when a question has no usable answer (null, '', undefined or empty selection). */
+export function isBlank(v: any): boolean {
+  return Array.isArray(v) ? v.length === 0 : v === null || v === undefined || v === '';
+}

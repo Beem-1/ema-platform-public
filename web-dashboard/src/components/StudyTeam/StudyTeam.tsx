@@ -5,12 +5,13 @@ import { Trash2, UserPlus } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatDate } from '@/utils/format';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
+import { SelectField } from '@/components/UI/SelectField';
 
 export type StudyRole = 'owner' | 'collaborator';
 
 const ROLE_OPTIONS: { value: StudyRole; label: string; hint: string }[] = [
+  { value: 'owner', label: 'Owner', hint: 'Full access, including the team and closing the study' },
   { value: 'collaborator', label: 'Collaborator', hint: 'Surveys, schedules, participants, messages and export' },
-  { value: 'owner', label: 'Owner', hint: 'Also manages the team, closes the study and erases data on request' },
 ];
 
 interface Member {
@@ -124,11 +125,11 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
     <section className="bento-card" style={{ padding: 'var(--space-7)', borderRadius: 'var(--radius-lg)' }}>
       <h2 style={{ marginTop: 0 }}>Research Team</h2>
       <p style={{ color: 'var(--foreground-muted)', marginTop: 0, fontSize: 'var(--text-md)', lineHeight: 1.5 }}>
-        Row-level security restricts this study&apos;s participants and responses strictly to the researchers listed below. Owners manage team membership; collaborators have full operational access.
+        {'Row-level security restricts this study\'s participants and responses strictly to the researchers listed below. Owners manage team membership; collaborators have full operational access.'}
       </p>
 
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
+        <table className="table-cards" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
           <thead>
             <tr>
               <th style={cell}>Researcher Email</th>
@@ -140,28 +141,24 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
           <tbody>
             {members.map((m) => (
               <tr key={m.user_id}>
-                <td style={{ ...cell, fontWeight: 500 }}>
+                <td data-label="Email" style={{ ...cell, fontWeight: 500 }}>
                   {m.email} {m.user_id === me && <span className="locale-pill" style={{ marginLeft: 'var(--space-2)' }}>YOU</span>}
                 </td>
-                <td style={cell}>
+                <td data-label="Role" style={cell}>
                   {isOwner ? (
-                    <select
-                      value={m.role}
-                      onChange={(e) => changeRole(m, e.target.value as Member['role'])}
-                      className="ema-select"
-                      style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
-                    >
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div style={{ minWidth: '170px' }}>
+                      <SelectField
+                        ariaLabel={`Role for ${m.email}`}
+                        value={m.role}
+                        onValueChange={(val) => changeRole(m, val as Member['role'])}
+                        options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }))}
+                      />
+                    </div>
                   ) : (
                     <span className="code-chip">{m.role}</span>
                   )}
                 </td>
-                <td style={{ ...cell, color: 'var(--foreground-muted)' }}>
+                <td data-label="Added" style={{ ...cell, color: 'var(--foreground-muted)' }}>
                   {formatDate(m.added_at)}
                 </td>
                 {isOwner && (
@@ -191,24 +188,21 @@ export default function StudyTeam({ studyId }: { studyId: string }) {
         >
           <input
             type="email"
+            aria-label="Researcher email"
             placeholder="colleague@university.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="ema-input"
             style={{ flex: '1 1 240px' }}
           />
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as Member['role'])}
-            className="ema-select"
-            style={{ width: 'auto' }}
-          >
-            {ROLE_OPTIONS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+          <div style={{ minWidth: '190px' }}>
+            <SelectField
+              ariaLabel="New researcher role"
+              value={role}
+              onValueChange={(val) => setRole(val as Member['role'])}
+              options={ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }))}
+            />
+          </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>
             <UserPlus size={16} />
             <span>Add Researcher</span>

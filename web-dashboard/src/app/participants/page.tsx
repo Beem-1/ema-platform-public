@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   UserPlus,
   RefreshCw,
@@ -15,27 +16,34 @@ import {
   ExternalLink,
   MoreHorizontal,
   Archive,
+  PanelRightOpen,
+  X,
+  FlaskConical,
+  Send,
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
-import { formatDate, formatShortDateTime } from '@/utils/format';
+import { formatDate, formatDateTime, formatShortDateTime } from '@/utils/format';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
+import { EraseParticipantModal } from '@/components/Studies/EraseParticipantModal';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { SendToSelected } from '@/components/Scheduling/SendToSelected';
+import { EmptyState } from '@/components/UI/EmptyState';
+import { NewAccessCode } from '@/components/Participants/NewAccessCode';
+import { SendGuide } from '@/components/Scheduling/SendGuide';
+import { isSchedulable } from '@/utils/scheduling';
 import { QrCode } from '@/components/UI/QrCode';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/ActionMenu';
+import { InspectorDrawer } from '@/components/UI/InspectorDrawer';
+import { HoldToConfirmButton } from '@/components/UI/HoldToConfirmButton';
 import { logAudit } from '@/utils/audit';
+import { computeAdherence } from '@/utils/adherence';
+import { fetchAll } from '@/utils/fetchAll';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
 import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
-
-interface AdherenceInfo {
-  completed: number;
-  due: number;
-  missed: number;
-  rate: number | null;
-  lastResponseAt: string | null;
-  inactive48h: boolean;
-  atRisk: boolean;
-}
 
 export default function ParticipantsPage() {
   // Fade the right edge of the table while more columns are scrolled out of view.
@@ -50,43 +58,19 @@ export default function ParticipantsPage() {
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
 
-  // Row menus (<details data-row-menu>): close on outside click, on picking an item, and on
-  // Escape (which also hands focus back to the button that opened the menu).
-  useEffect(() => {
-    const openMenus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-row-menu][open]');
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as Element | null;
-      const pickedItem = Boolean(target?.closest?.('[role="menuitem"]'));
-      openMenus().forEach((d) => {
-        if (pickedItem ? d.contains(target) : !d.contains(target)) d.open = false;
-      });
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      openMenus().forEach((d) => {
-        d.open = false;
-        d.querySelector('summary')?.focus();
-      });
-    };
-    document.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('click', onClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, []);
-
   useEffect(() => {
     updateScrollHint();
     window.addEventListener('resize', updateScrollHint);
     return () => window.removeEventListener('resize', updateScrollHint);
   }, [updateScrollHint, participants.length]);
+
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [responses, setResponses] = useState<ResponseRow[]>([]);
   const [referenceNow, setReferenceNow] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [sendOpen, setSendOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'study' | 'test' | 'at_risk' | 'inactive_48h'>(() => {
     if (typeof window !== 'undefined') {
@@ -95,7 +79,12 @@ export default function ParticipantsPage() {
     }
     return 'all';
   });
+
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [erasing, setErasing] = useState<{ id: string; access_code: string } | null>(null);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [sentCount, setSentCount] = useState(0);
+  const [newCode, setNewCode] = useState<string | null>(null);
 
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
@@ -109,24 +98,42 @@ export default function ParticipantsPage() {
       supabase.from('surveys').select('id').eq('study_id', activeStudy.id),
     ]);
 
-    if (pRes.error) console.error('Error fetching participants:', pRes.error);
+    if (pRes.error) {
+      console.error('Error fetching participants:', pRes.error);
+      toast(`Could not load participants: ${pRes.error.message}`, 'error');
+    }
     const pList = (pRes.data || []) as ParticipantRow[];
     setParticipants(pList);
 
     const surveyIds = ((sRes.data || []) as { id: string }[]).map((s) => s.id);
     if (surveyIds.length > 0 && pList.length > 0) {
-      const [schRes, respRes] = await Promise.all([
-        supabase
-          .from('schedules')
-          .select('id, participant_id, survey_id, status, trigger_time, expires_at')
-          .in('survey_id', surveyIds),
-        supabase
-          .from('responses')
-          .select('id, participant_id, created_at')
-          .in('survey_id', surveyIds),
-      ]);
-      setSchedules((schRes.data || []) as ScheduleRow[]);
-      setResponses((respRes.data || []) as ResponseRow[]);
+      try {
+        // Paged: a long study easily passes the 1000-row limit, which would skew adherence and last activity.
+        const [sch, resp] = await Promise.all([
+          fetchAll<ScheduleRow>((from, to) =>
+            supabase
+              .from('schedules')
+              .select('id, participant_id, survey_id, status, trigger_time, expires_at')
+              .in('survey_id', surveyIds)
+              .order('id')
+              .range(from, to)
+          ),
+          fetchAll<ResponseRow>((from, to) =>
+            supabase
+              .from('responses')
+              .select('id, participant_id, created_at')
+              .in('survey_id', surveyIds)
+              .order('id')
+              .range(from, to)
+          ),
+        ]);
+        setSchedules(sch);
+        setResponses(resp);
+      } catch (e) {
+        toast(`Could not load adherence data: ${(e as Error).message}`, 'error');
+        setSchedules([]);
+        setResponses([]);
+      }
     } else {
       setSchedules([]);
       setResponses([]);
@@ -134,7 +141,7 @@ export default function ParticipantsPage() {
 
     setReferenceNow(Date.now());
     setLoading(false);
-  }, [activeStudy]);
+  }, [activeStudy, toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -151,64 +158,12 @@ export default function ParticipantsPage() {
     };
   }, [activeStudy, fetchParticipants]);
 
-  const adherenceByParticipant = useMemo(() => {
-    const map = new Map<string, AdherenceInfo>();
-    const schedByP = new Map<string, ScheduleRow[]>();
-    for (const s of schedules) {
-      const arr = schedByP.get(s.participant_id);
-      if (arr) arr.push(s);
-      else schedByP.set(s.participant_id, [s]);
-    }
-    const latestRespByP = new Map<string, string>();
-    for (const r of responses) {
-      const prev = latestRespByP.get(r.participant_id);
-      if (!prev || new Date(r.created_at).getTime() > new Date(prev).getTime()) {
-        latestRespByP.set(r.participant_id, r.created_at);
-      }
-    }
+  const adherenceByParticipant = useMemo(
+    () => computeAdherence(participants, schedules, responses, referenceNow),
+    [participants, schedules, responses, referenceNow]
+  );
 
-    for (const p of participants) {
-      const pSched = schedByP.get(p.id) || [];
-      let completed = 0;
-      let missed = 0;
-      let due = 0;
-
-      for (const s of pSched) {
-        if (s.status === 'cancelled') continue;
-        const isDue =
-          s.status === 'completed' ||
-          s.status === 'missed' ||
-          new Date(s.trigger_time).getTime() <= referenceNow;
-        if (!isDue) continue;
-        due++;
-        if (s.status === 'completed') completed++;
-        else if (
-          s.status === 'missed' ||
-          (s.expires_at && new Date(s.expires_at).getTime() < referenceNow)
-        ) {
-          missed++;
-        }
-      }
-
-      const rate = due > 0 ? Math.round((completed / due) * 100) : null;
-      const lastResponseAt = latestRespByP.get(p.id) || null;
-      const hoursSinceLast = lastResponseAt
-        ? (referenceNow - new Date(lastResponseAt).getTime()) / 3600_000
-        : (referenceNow - new Date(p.created_at).getTime()) / 3600_000;
-      const inactive48h =
-        !p.is_test &&
-        p.status !== 'completed' &&
-        p.status !== 'archived' &&
-        hoursSinceLast >= 48;
-      const atRisk =
-        !p.is_test && (missed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
-
-      map.set(p.id, { completed, due, missed, rate, lastResponseAt, inactive48h, atRisk });
-    }
-    return map;
-  }, [participants, schedules, responses, referenceNow]);
-
-  const [reminderText, setReminderText] = useState(
+  const [reminderText, setReminderText] = useState(() =>
     'Hi! Just a friendly check-in: you have a few open surveys waiting. It only takes a minute whenever you have time. Thank you for taking part!'
   );
   const [sendingReminder, setSendingReminder] = useState(false);
@@ -217,7 +172,7 @@ export default function ParticipantsPage() {
     const targets = participants.filter((p) => adherenceByParticipant.get(p.id)?.atRisk);
     if (targets.length === 0 || !reminderText.trim()) return;
     const ok = await confirm({
-      title: `Send reminder to ${targets.length} participant${targets.length === 1 ? '' : 's'}?`,
+      title: (targets.length === 1 ? `Send reminder to ${targets.length} participant?` : `Send reminder to ${targets.length} participants?`),
       description: 'The message appears in their in-app Messages tab. Participants stay anonymous to you.',
       confirmLabel: 'Send reminder',
     });
@@ -231,19 +186,14 @@ export default function ParticipantsPage() {
       toast(`Could not send reminders: ${error.message}`, 'error');
       return;
     }
-    void logAudit(activeStudy?.id, 'Reminder sent', `${targets.length} participant(s) flagged as needing check-in`);
-    toast(`Reminder sent to ${targets.length} participant${targets.length === 1 ? '' : 's'}.`, 'success');
+    void logAudit(activeStudy?.id, 'Reminder sent', `${targets.length} participant(s) flagged as needing a reminder`);
+    toast((targets.length === 1 ? `Reminder sent to ${targets.length} participant.` : `Reminder sent to ${targets.length} participants.`), 'success');
   };
 
-  const atRiskCount = useMemo(
-    () => Array.from(adherenceByParticipant.values()).filter((a) => a.atRisk).length,
-    [adherenceByParticipant]
-  );
-
-  const inactive48hCount = useMemo(
-    () => Array.from(adherenceByParticipant.values()).filter((a) => a.inactive48h).length,
-    [adherenceByParticipant]
-  );
+  const { atRiskCount, inactive48hCount } = useMemo(() => {
+    const all = Array.from(adherenceByParticipant.values());
+    return { atRiskCount: all.filter((a) => a.atRisk).length, inactive48hCount: all.filter((a) => a.inactive48h).length };
+  }, [adherenceByParticipant]);
 
   const filteredParticipants = useMemo(() => {
     return participants.filter((p) => {
@@ -265,14 +215,16 @@ export default function ParticipantsPage() {
   const generateAccessCode = async () => {
     if (!activeStudy) return toast('Select an active study first.', 'error');
     setGenerating(true);
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const { error } = await supabase
+    // The database makes the code (long and from a strong random source).
+    const { data, error } = await supabase
       .from('participants')
-      .insert([{ access_code: code, study_id: activeStudy.id }]);
-    if (error) {
-      toast('Failed to generate access code.', 'error');
+      .insert([{ study_id: activeStudy.id }])
+      .select('access_code')
+      .single();
+    if (error || !data?.access_code) {
+      toast('Could not create a participant code.', 'error');
     } else {
-      toast(`Generated participant access code ${code}`, 'success');
+      setNewCode(data.access_code);
       await fetchParticipants();
     }
     setGenerating(false);
@@ -305,10 +257,10 @@ export default function ParticipantsPage() {
   const deleteSelected = async () => {
     if (selectedIds.size === 0) return;
     const ok = await confirm({
-      title: `Remove ${selectedIds.size} participant(s)?`,
+      title: (selectedIds.size === 1 ? `Remove ${selectedIds.size} participant?` : `Remove ${selectedIds.size} participants?`),
       description:
         'Only test participants and participants without recorded answers can be deleted; active study participants with data are automatically preserved.',
-      confirmLabel: 'Delete Selected',
+      confirmLabel: 'Remove',
       danger: true,
     });
     if (!ok) return;
@@ -329,7 +281,7 @@ export default function ParticipantsPage() {
           'info'
         );
       } else {
-        toast(`Removed ${data?.length ?? 0} participant(s).`, 'success');
+        toast(((data?.length ?? 0) === 1 ? `Removed ${(data?.length ?? 0)} participant.` : `Removed ${(data?.length ?? 0)} participants.`), 'success');
       }
       setSelectedIds(new Set());
       fetchParticipants();
@@ -344,83 +296,88 @@ export default function ParticipantsPage() {
     if (error) {
       toast('Error updating test participant flag.', 'error');
     } else {
+      toast(currentStatus ? 'Counted as a real participant again.' : 'Marked as a test account: left out of exports by default.', 'success');
       fetchParticipants();
     }
   };
 
-  // GDPR erasure on request: the participant's row, answers, schedules and
-  // chat. Only the study's owners; the database checks the typed code.
-  const eraseParticipant = async (p: { id: string; access_code: string }) => {
-    const typed = window.prompt(
-      `Erase ALL data of participant ${p.access_code}: answers, schedules and messages. This cannot be undone.\n\nType the participant code to confirm:`
-    );
-    if (typed === null) return;
-    const reason = window.prompt('Reason, for the erasure log (optional, do not include personal details):') ?? '';
-    const { data, error } = await supabase.rpc('erase_participant', {
-      p_participant_id: p.id,
-      p_access_code: typed,
-      p_reason: reason,
-    });
+  const toggleArchive = async (p: ParticipantRow) => {
+    const next = p.status === 'archived' ? 'active' : 'archived';
+    const { error } = await supabase.from('participants').update({ status: next }).eq('id', p.id);
     if (error) {
-      toast(error.message, 'error');
-    } else {
-      toast(`Erased: the participant and ${data} answers.`, 'success');
-      fetchParticipants();
+      toast(`Could not update ${p.access_code}: ${error.message}`, 'error');
+      return;
     }
+    await logAudit(activeStudy?.id, next === 'archived' ? 'Participant archived' : 'Participant restored');
+    toast(next === 'archived' ? `${p.access_code} archived. Its place is free and answers are kept.` : `${p.access_code} reactivated.`, 'success');
+    fetchParticipants();
   };
 
   const studyJoinUrl = activeStudy?.clinic_code ? buildMagicJoinUrl(activeStudy.clinic_code) : '';
-
-  const printFlyer = () => {
-    window.print();
-  };
 
   return (
     <div className="fade-in">
       <header className={styles.header} style={{ flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <div>
-          <h1 className={styles.title}>Participants &amp; Recruitment</h1>
+          <h1 className={styles.title}>{'Participants & Recruitment'}</h1>
           <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-            Anonymous participant roster, live adherence monitoring, and QR/Link recruitment kit.
+            Invite people and follow how they are doing. Everyone who joins gets the study schedule.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          {selectedIds.size > 0 && (
-            <button type="button" className="btn btn-danger" onClick={deleteSelected}>
-              <Trash2 size={16} />
-              <span>Delete Selected ({selectedIds.size})</span>
-            </button>
-          )}
           {activeStudy?.clinic_code && (
-            <button type="button" className="btn" onClick={() => setQrModalOpen(true)}>
+            <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
               <QrIcon size={16} />
-              <span>Invite &amp; QR Poster</span>
+              <span>Invite (QR poster)</span>
             </button>
           )}
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn"
             onClick={generateAccessCode}
             disabled={generating}
           >
             {generating ? <RefreshCw size={16} className="spin" /> : <UserPlus size={16} />}
-            <span>Generate Access Code</span>
+            <span>New participant code</span>
           </button>
         </div>
       </header>
 
+      {activeStudy && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <StudyPath
+            studyId={activeStudy.id}
+            scheduleMode={activeStudy.schedule_mode}
+            refreshKey={`${participants.length}-${sentCount}`}
+            currentHref="/participants"
+            renderNext={(next) =>
+              next.key === 'follow' || (next.key === 'send' && participants.some(isSchedulable)) ? (
+                <SendGuide
+                  kind={next.key === 'send' ? 'send' : activeStudy.schedule_mode === 'manual' ? 'manual' : 'auto'}
+                  selectedCount={selectedIds.size}
+                  selectableCount={filteredParticipants.filter(isSchedulable).length}
+                  responsesHref={next.key === 'follow' ? next.href : undefined}
+                  onSelectAll={() => setSelectedIds(new Set(filteredParticipants.filter(isSchedulable).map((p) => p.id)))}
+                  onSend={() => setSendOpen(true)}
+                />
+              ) : null
+            }
+          />
+        </div>
+      )}
+
       <InfoGuide
         storageKey="participants"
-        title="How anonymous recruitment & Dropout Watch work"
-        summary="Participants never enter their name, email, or phone number — making GDPR and university IRB/ethics approval straightforward."
+        title="How anonymous joining and reminders work"
+        summary="Participants never enter their name, email or phone number, which helps with GDPR and ethics review."
         examples={[
           {
-            label: 'Study Join Code vs. Personal ID',
-            text: `Share the Study Join Code (${activeStudy?.clinic_code || 'STUDY-2027'}) via QR flyer or link. Each person who joins automatically receives their own unique anonymous Participant ID (e.g. DEMO-1001).`,
+            label: 'Join code and participant code',
+            text: `Share the join code (${activeStudy?.clinic_code || 'STUDY-2027'}) with the QR poster or join link. Everyone who joins gets their own anonymous participant code (e.g. ABCDE-FGHJK).`,
           },
           {
-            label: 'Adherence & Dropout Watch',
-            text: 'Each row shows how many due prompts a participant has completed. If someone misses 2+ prompts or drops below 50%, a "Needs Check-in" badge appears so you can send a friendly anonymous message.',
+            label: 'Answer rate and reminders',
+            text: 'Each row shows how many surveys a participant has answered. If someone misses 2 or more, or answers fewer than half, a "Needs reminder" badge appears so you can send them a message.',
           },
           {
             label: 'Test Accounts',
@@ -453,7 +410,8 @@ export default function ParticipantsPage() {
           />
           <input
             type="search"
-            placeholder="Search by participant ID..."
+            aria-label="Search by participant code"
+            placeholder="Search by participant code..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="ema-input"
@@ -461,33 +419,25 @@ export default function ParticipantsPage() {
           />
         </div>
 
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'study', label: 'Study Only' },
-              { id: 'at_risk', label: `Needs Check-in (${atRiskCount})` },
-              { id: 'inactive_48h', label: `Inactive 48h (${inactive48hCount})` },
-              { id: 'test', label: 'Test Accounts' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterMode(tab.id)}
-              className={`btn ${filterMode === tab.id ? 'btn-primary' : ''}`}
-              style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          ariaLabel="Filter participants"
+          variant="pill"
+          value={filterMode}
+          onChange={setFilterMode}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'study', label: 'Real Participants' },
+            { value: 'at_risk', label: 'Needs reminder', count: atRiskCount },
+            { value: 'inactive_48h', label: 'No answers 48h', count: inactive48hCount },
+            { value: 'test', label: 'Test Accounts' },
+          ]}
+        />
       </div>
 
       {filterMode === 'at_risk' && atRiskCount > 0 && (
         <div className="bento-card" style={{ padding: 'var(--space-4) var(--space-5)', marginBottom: 'var(--space-4)' }}>
           <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }} htmlFor="reminder-text">
-            Reminder message to {atRiskCount} participant{atRiskCount === 1 ? '' : 's'}
+            {(atRiskCount === 1 ? `Reminder message to ${atRiskCount} participant` : `Reminder message to ${atRiskCount} participants`)}
           </label>
           <textarea
             id="reminder-text"
@@ -505,34 +455,47 @@ export default function ParticipantsPage() {
         </div>
       )}
 
+      {!loading && participants.length === 0 ? (
+        <EmptyState
+          title="No participants yet"
+          text="Share the join link or QR poster. People appear here as soon as they join."
+        >
+          <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
+            <QrIcon size={16} aria-hidden="true" />
+            <span>Invite (QR poster)</span>
+          </button>
+        </EmptyState>
+      ) : (
       <div
         ref={tableScrollRef}
         onScroll={updateScrollHint}
         className={`${styles.tableContainer} bento-card ${moreToRight ? styles.moreToRight : ''}`}
       >
-        <table className={styles.table}>
+        <table className={`${styles.table} table-cards`}>
           <thead>
             <tr>
               <th style={{ width: '40px' }}>
-                <input
-                  type="checkbox"
-                  checked={
-                    filteredParticipants.length > 0 && selectedIds.size === filteredParticipants.length
+                <label className={styles.checkHit}>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all participants"
+                    checked={
+                      filteredParticipants.length > 0 && selectedIds.size === filteredParticipants.length
                   }
-                  onChange={toggleAll}
-                  style={{ cursor: 'pointer' }}
-                />
+                    onChange={toggleAll}
+                  />
+                </label>
               </th>
-              <th>Participant ID</th>
-              <th>Adherence</th>
+              <th>Participant code</th>
+              <th>Answer rate</th>
               <th>Last Activity</th>
               <th>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   Status
                   {atRiskCount > 0 && (
                     <span
-                      title={`${atRiskCount} participant${atRiskCount === 1 ? '' : 's'} need check-in`}
-                      aria-label={`${atRiskCount} participant${atRiskCount === 1 ? '' : 's'} need check-in`}
+                      title={(atRiskCount === 1 ? `${atRiskCount} participant needs a reminder` : `${atRiskCount} participants need a reminder`)}
+                      aria-label={(atRiskCount === 1 ? `${atRiskCount} participant needs a reminder` : `${atRiskCount} participants need a reminder`)}
                       style={{
                         width: 8,
                         height: 8,
@@ -546,7 +509,6 @@ export default function ParticipantsPage() {
                   )}
                 </span>
               </th>
-              <th>Test Flag</th>
               <th>Enrolled</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
@@ -554,13 +516,13 @@ export default function ParticipantsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
-                  Loading cohort...
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
+                  Loading participants...
                 </td>
               </tr>
             ) : filteredParticipants.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--foreground-muted)' }}>
                   No matching participants found.
                 </td>
               </tr>
@@ -569,31 +531,52 @@ export default function ParticipantsPage() {
                 const stats = adherenceByParticipant.get(p.id);
                 const pct = stats?.rate ?? null;
                 return (
-                  <tr key={p.id}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(p.id)}
-                        onChange={() => toggleSelection(p.id)}
-                        style={{ cursor: 'pointer' }}
-                      />
+                  <tr
+                    key={p.id}
+                    className={inspectedId === p.id ? styles.rowSelected : undefined}
+                    onClick={() => setInspectedId(p.id)}
+                  >
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <label className={styles.checkHit}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${p.access_code}`}
+                          checked={selectedIds.has(p.id)}
+                          onChange={() => toggleSelection(p.id)}
+                        />
+                      </label>
                     </td>
-                    <td>
+                    <td onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           onClick={() => copyText(p.access_code, p.access_code)}
                           className="code-chip"
                           style={{ border: 'none', cursor: 'pointer' }}
-                          title="Click to copy participant ID"
+                          title="Click to copy participant code"
                         >
                           <span>{p.access_code}</span>
                           <Copy size={12} />
                         </button>
                         <span className="locale-pill">{String(p.language || 'en').toUpperCase()}</span>
+                        {p.is_test && (
+                          <span
+                            title="Test account: left out of exports unless you include test accounts"
+                            style={{
+                              fontSize: 'var(--text-xs)',
+                              fontWeight: 600,
+                              padding: '0.12rem var(--space-2)',
+                              borderRadius: 'var(--radius-full)',
+                              background: 'var(--surface-muted)',
+                              color: 'var(--warning)',
+                            }}
+                          >
+                            Test
+                          </span>
+                        )}
                         {p.status === 'withdrawn' && (
                           <span
-                            title={(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason || 'Withdrawn'}
+                            title={p.withdrawal_reason || 'Withdrawn'}
                             style={{
                               fontSize: 'var(--text-xs)',
                               fontWeight: 600,
@@ -604,17 +587,17 @@ export default function ParticipantsPage() {
                             }}
                           >
                             Withdrawn
-                            {(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason
-                              ? `: ${(p as ParticipantRow & { withdrawal_reason?: string | null }).withdrawal_reason}`
+                            {p.withdrawal_reason
+                              ? `: ${p.withdrawal_reason}`
                               : ''}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Answer rate">
                       {pct === null ? (
                         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-                          No prompts due yet
+                          No surveys sent yet
                         </span>
                       ) : (
                         <div style={{ minWidth: '130px' }}>
@@ -628,7 +611,7 @@ export default function ParticipantsPage() {
                           >
                             <strong className="tabular-nums">{pct}%</strong>
                             <span style={{ color: 'var(--foreground-muted)' }} className="tabular-nums">
-                              {stats?.completed}/{stats?.due} due
+                              {`${stats?.completed}/${stats?.due} answered`}
                             </span>
                           </div>
                           <div
@@ -656,12 +639,12 @@ export default function ParticipantsPage() {
                         </div>
                       )}
                     </td>
-                    <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                    <td data-label="Last activity" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {stats?.lastResponseAt
                         ? formatShortDateTime(stats.lastResponseAt)
                         : 'No responses yet'}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       {stats?.atRisk ? (
                         <span
                           style={{
@@ -676,7 +659,7 @@ export default function ParticipantsPage() {
                             color: 'var(--danger)',
                           }}
                         >
-                          <AlertTriangle size={12} /> Needs Check-in
+                          <AlertTriangle size={12} />{' '}Needs reminder
                         </span>
                       ) : (
                         <span
@@ -688,78 +671,50 @@ export default function ParticipantsPage() {
                         </span>
                       )}
                     </td>
-                    <td>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
-                          checked={p.is_test || false}
-                          onChange={() => toggleTestStatus(p.id, p.is_test || false)}
-                        />
-                        {p.is_test && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', fontWeight: 600 }}>
-                            Test
-                          </span>
-                        )}
-                      </label>
-                    </td>
-                    <td style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                    <td data-label="Enrolled" style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
                       {formatDate(p.created_at)}
                     </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 'var(--space-1)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                      <div className={styles.rowActions} role="group" aria-label={`Actions for ${p.access_code}`}>
+                        <button
+                          type="button"
+                          onClick={() => setInspectedId(p.id)}
+                          className={styles.rowAction}
+                          title="Show participant details"
+                        >
+                          <PanelRightOpen size={13} /> <span className={styles.rowActionLabel}>Details</span>
+                        </button>
                         <Link
-                          href="/chat"
-                          className="btn btn-sm"
+                          href={`/chat?participant=${p.id}`}
+                          className={styles.rowAction}
                           title="Message participant anonymously"
                         >
-                          <MessageSquare size={13} /> Message
+                          <MessageSquare size={13} /> <span className={styles.rowActionLabel}>Message</span>
                         </Link>
-                        <details className={styles.rowMenu} data-row-menu>
-                          <summary className="btn btn-icon btn-sm" aria-label={`More actions for ${p.access_code}`}>
+                        <MenuRoot>
+                          <MenuTrigger
+                            className={`${styles.rowAction} ${styles.rowActionMore}`}
+                            aria-label={`More actions for ${p.access_code}`}
+                          >
                             <MoreHorizontal size={14} />
-                          </summary>
-                          <div className={styles.rowMenuList} role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={async () => {
-                            const nextStatus = p.status === 'archived' ? 'active' : 'archived';
-                            await supabase
-                              .from('participants')
-                              .update({ status: nextStatus })
-                              .eq('id', p.id);
-                            await logAudit(
-                              activeStudy?.id,
-                              nextStatus === 'archived' ? 'Participant archived' : 'Participant restored'
-                            );
-                            toast(
-                              nextStatus === 'archived'
-                                ? `${p.access_code} archived (answers kept).`
-                                : `${p.access_code} reactivated.`,
-                              'success'
-                            );
-                            fetchParticipants();
-                          }}
-                              title={
-                                p.status === 'archived'
-                                  ? 'Reactivate participant'
-                                  : 'Archive participant: no more reminders, answers kept'
-                              }
+                          </MenuTrigger>
+                          <MenuContent side="bottom" align="end">
+                            <MenuItem
+                              onClick={() => toggleArchive(p)}
                             >
                               <Archive size={14} />
-                              {p.status === 'archived' ? 'Restore participant' : 'Archive participant'}
-                            </button>
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() => eraseParticipant(p)}
-                              title="Erase this participant's data on request (GDPR). Owners only."
-                            >
+                              <span>{p.status === 'archived' ? 'Restore participant' : 'Archive'}</span>
+                            </MenuItem>
+                            <MenuItem onClick={() => toggleTestStatus(p.id, p.is_test || false)}>
+                              <FlaskConical size={14} />
+                              <span>{p.is_test ? 'Unmark as test account' : 'Mark as test account'}</span>
+                            </MenuItem>
+                            <MenuItem danger onClick={() => setErasing({ id: p.id, access_code: p.access_code })}>
                               <Trash2 size={14} />
-                              Erase data (GDPR)
-                            </button>
-                          </div>
-                        </details>
+                              <span>Erase permanently</span>
+                            </MenuItem>
+                          </MenuContent>
+                        </MenuRoot>
                       </div>
                     </td>
                   </tr>
@@ -769,13 +724,18 @@ export default function ParticipantsPage() {
           </tbody>
         </table>
       </div>
+      )}
+
+      <NewAccessCode code={newCode} onClose={() => setNewCode(null)} onCopy={copyText} />
+
+      <EraseParticipantModal participant={erasing} onClose={() => setErasing(null)} onErased={fetchParticipants} />
 
       {/* Invite & QR Recruitment Kit Modal */}
       <Modal
         open={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
-        title="Participant Invite & QR Flyer"
-        subtitle={`Share this QR code or magic link to recruit participants into "${activeStudy?.name || ''}". Generated 100% locally — no third-party tracking.`}
+        title="Invite participants"
+        subtitle={`Share this QR code or join link to invite people to "${activeStudy?.name || ''}". Made on your computer, with no tracking.`}
         maxWidth="560px"
       >
         <div
@@ -802,7 +762,7 @@ export default function ParticipantsPage() {
 
           <div>
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginBottom: 'var(--space-1)' }}>
-              STUDY JOIN CODE
+              JOIN CODE
             </div>
             <div
               style={{
@@ -833,7 +793,7 @@ export default function ParticipantsPage() {
           </div>
 
           <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.5 }}>
-            Scanning this QR code opens the Participant App with the study code pre-filled. Participants review your consent form and get an anonymous ID automatically — no email or password required.
+            Scanning this QR code opens the participant app with the join code filled in. Participants read your consent text and get an anonymous participant code. No email or password is needed.
           </p>
 
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
@@ -842,7 +802,7 @@ export default function ParticipantsPage() {
               className="btn btn-primary"
               onClick={() => copyText(studyJoinUrl, 'magic invite link')}
             >
-              <Copy size={15} /> Copy Magic Link
+              <Copy size={15} />{' '}Copy join link
             </button>
             <a
               href={studyJoinUrl}
@@ -850,14 +810,164 @@ export default function ParticipantsPage() {
               rel="noopener noreferrer"
               className="btn"
             >
-              <ExternalLink size={15} /> Open Join Page
+              <ExternalLink size={15} />{' '}Open join page
             </a>
-            <button type="button" className="btn" onClick={printFlyer}>
-              <Printer size={15} /> Print Flyer
+            <button type="button" className="btn" onClick={() => window.print()}>
+              <Printer size={15} />{' '}Print poster
             </button>
           </div>
         </div>
       </Modal>
+
+      {activeStudy && (
+        <SendToSelected
+          open={sendOpen && selectedIds.size > 0}
+          studyId={activeStudy.id}
+          participantIds={Array.from(selectedIds)}
+          onClose={() => setSendOpen(false)}
+          onSent={() => {
+            setSendOpen(false);
+            setSentCount((c) => c + 1);
+            setSelectedIds(new Set());
+            fetchParticipants();
+          }}
+        />
+      )}
+
+      {/* Floating Translucent Bulk Selection Bar */}
+      <AnimatePresence>
+        {selectedIds.size > 0 && (
+          <motion.div
+            key="bulk-bar"
+            className={styles.floatingBulkBar}
+            initial={{ opacity: 0, transform: 'translate(-50%, 100%)' }}
+            animate={{ opacity: 1, transform: 'translate(-50%, 0%)' }}
+            exit={{ opacity: 0, transform: 'translate(-50%, 100%)' }}
+            transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+          >
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }} className="tabular-nums">
+              {selectedIds.size}{' '}selected
+            </span>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setSendOpen(true)}>
+              <Send size={14} aria-hidden="true" />
+              <span>Send survey</span>
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={deleteSelected}>
+              <Trash2 size={14} />
+              <span>Remove</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon"
+              aria-label="Clear selection"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Frosted Slide-Over Participant Inspector Drawer */}
+      {(() => {
+        const inspected = participants.find((p) => p.id === inspectedId) || null;
+        const inspectedStats = inspected ? adherenceByParticipant.get(inspected.id) : null;
+        const inspectedResponses = inspected
+          ? responses
+            .filter((r) => r.participant_id === inspected.id)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .slice(0, 6)
+          : [];
+        const joinUrl = inspected ? buildMagicJoinUrl(inspected.access_code) : '';
+
+        return (
+          <InspectorDrawer
+            open={Boolean(inspected)}
+            onClose={() => setInspectedId(null)}
+            title={
+              inspected ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)' }}>{inspected.access_code}</span>
+                  <span className="locale-pill">{String(inspected.language || 'en').toUpperCase()}</span>
+                </span>
+              ) : ''
+            }
+            subtitle={inspected ? `Enrolled ${formatDate(inspected.created_at)} · ${inspected.status || 'active'}` : undefined}
+          >
+            {inspected && (
+              <>
+                {/* Adherence Summary */}
+                <div className={styles.inspectorSection}>
+                  <span className={styles.inspectorKicker}>Answer rate</span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+                    <strong style={{ fontSize: 'var(--text-2xl)', fontFamily: 'var(--font-display)' }} className="tabular-nums">
+                      {inspectedStats?.rate !== null && inspectedStats?.rate !== undefined ? `${inspectedStats.rate}%` : '—'}
+                    </strong>
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }} className="tabular-nums">
+                      {`${inspectedStats?.completed ?? 0} / ${inspectedStats?.due ?? 0} answered · ${inspectedStats?.missed ?? 0} missed`}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
+                    Last answer:{' '}{inspectedStats?.lastResponseAt ? formatDateTime(inspectedStats.lastResponseAt) : 'No answers yet'}
+                  </div>
+                </div>
+
+                {/* Recent Responses */}
+                <div className={styles.inspectorSection}>
+                  <span className={styles.inspectorKicker}>Recent answers ({inspectedResponses.length})</span>
+                  {inspectedResponses.length === 0 ? (
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>No answers yet.</span>
+                  ) : (
+                    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                      {inspectedResponses.map((r) => (
+                        <li key={r.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
+                          <span>Answered</span>
+                          <time className="tabular-nums">{formatShortDateTime(r.created_at)}</time>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Magic Join QR */}
+                <div className={styles.inspectorSection} style={{ alignItems: 'center', textAlign: 'center' }}>
+                  <span className={styles.inspectorKicker}>Personal join QR</span>
+                  <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--primitive-white)' }}>
+                    <QrCode value={joinUrl} size={136} label={`Join QR for ${inspected.access_code}`} />
+                  </div>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <button type="button" className="btn btn-sm" onClick={() => copyText(joinUrl, 'magic link')}>
+                      <Copy size={13} />{' '}Copy Link
+                    </button>
+                    <Link href={`/chat?participant=${inspected.id}`} className="btn btn-primary btn-sm">
+                      <MessageSquare size={13} />{' '}Open Chat
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Archive / Restore with Hold-to-Confirm */}
+                <div className={styles.inspectorSection}>
+                  <span className={styles.inspectorKicker}>Status</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
+                      {inspected.status === 'archived'
+                        ? 'Archived (answers preserved).'
+                        : 'Hold to archive. This frees a participant place.'}
+                    </span>
+                    <HoldToConfirmButton
+                      holdLabel="Archiving…"
+                      onConfirm={() => toggleArchive(inspected)}
+                    >
+                      <Archive size={13} />
+                      <span>{inspected.status === 'archived' ? 'Hold to restore' : 'Hold to archive'}</span>
+                    </HoldToConfirmButton>
+                  </div>
+                </div>
+              </>
+            )}
+          </InspectorDrawer>
+        );
+      })()}
     </div>
   );
 }
