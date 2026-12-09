@@ -56,7 +56,8 @@ select pg_temp.check(not exists (
       'register_anonymous_participant', 'link_anonymous_participant', 'set_web_push_subscription',
       'schedule_pre_intervention', 'schedule_post_intervention', 'schedule_from_enrollment',
       'create_study', 'study_team', 'add_study_member', 'log_audit_event',
-      'erase_participant', 'close_study', 'reopen_study'])
+      'erase_participant', 'close_study', 'reopen_study',
+      'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed'])
 ), 'signed-in users can run only the functions the apps call');
 
 -- Another lab creates its own study --------------------------------------------------------
