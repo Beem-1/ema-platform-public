@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * Radial Botanical-Precision Emblem inspired by the CoreFlow sunburst mark.

@@ -59,7 +59,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       if (err) {
         setError(
           /timeout|fetch failed|NetworkError|Failed to fetch/i.test(err.message)
-            ? 'Could not reach the database. It may be overloaded or paused — check the Supabase dashboard.'
+            ? 'Could not connect. Try again in a moment.'
             : err.message
         );
         setLoading(false);
