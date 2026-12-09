@@ -20,8 +20,8 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import { BRAND } from '../constants/brand';
+import * as Haptics from '../utils/haptics';
+import { BRAND, SCREEN_RADIUS } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT, project, rubberband, useSheetDim } from '../constants/motion';
 
@@ -30,13 +30,17 @@ interface DraggableSheetProps {
   onClose: () => void;
   children: React.ReactNode;
   accessibilityLabel?: string;
+  /** Caps the sheet at this share of the screen; the children must be able to scroll. */
+  maxHeight?: `${number}%`;
 }
 
 const DEFAULT_SHEET_HEIGHT = 420;
 
 /**
  * 1:1 Pointer-Following Bottom Sheet (animate-expo + gestures + apple-design):
- * - Whole-sheet pan gesture + 44pt top grabber zone
+ * - Drags only from the 44pt grabber zone, so the content below scrolls natively
+ *   (a whole-sheet pan blocks touch scrolling on phone browsers)
+ * - A skirt under the card keeps it attached to the bottom edge when pulled up
  * - Captures live translateY on grab (mid-animation interruptible, zero jump)
  * - Drives shared SheetDimContext progress on UI thread for live background scale(0.965)
  * - Rubber-band resistance above top edge + exponential-decay momentum projection
@@ -47,6 +51,7 @@ export function DraggableSheet({
   onClose,
   children,
   accessibilityLabel = 'Bottom sheet',
+  maxHeight,
 }: DraggableSheetProps) {
   const { colors } = useTenantTheme();
   const insets = useSafeAreaInsets();
@@ -246,31 +251,33 @@ export function DraggableSheet({
         style={styles.sheetHost}
         pointerEvents="box-none"
       >
-        <GestureDetector gesture={pan}>
-          <Animated.View
-            onLayout={(e) => {
-              const measured = e.nativeEvent.layout.height;
-              if (measured > 40) {
-                sheetHeight.set(measured);
-              }
-            }}
-            style={[
-              styles.sheetCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                paddingBottom: Math.max(insets.bottom, 20) + 8,
-                shadowColor: colors.shadow,
-              },
-              sheetStyle,
-            ]}
-          >
-            <View style={styles.handleZone}>
+        <Animated.View
+          onLayout={(e) => {
+            const measured = e.nativeEvent.layout.height;
+            if (measured > 40) {
+              sheetHeight.set(measured);
+            }
+          }}
+          style={[
+            styles.sheetCard,
+            {
+              maxHeight,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, 20) + 8,
+              shadowColor: colors.shadow,
+            },
+            sheetStyle,
+          ]}
+        >
+          <GestureDetector gesture={pan}>
+            <View style={styles.handleZone} collapsable={false}>
               <View style={[styles.grabber, { backgroundColor: colors.borderStrong }]} />
             </View>
-            {children}
-          </Animated.View>
-        </GestureDetector>
+          </GestureDetector>
+          {children}
+          <View pointerEvents="none" style={[styles.skirt, { backgroundColor: colors.surface }]} />
+        </Animated.View>
       </KeyboardAvoidingView>
     </View>
   );
@@ -283,8 +290,8 @@ const styles = StyleSheet.create({
   },
   sheetCard: {
     width: '100%',
-    borderTopLeftRadius: BRAND.radius.xl,
-    borderTopRightRadius: BRAND.radius.xl,
+    borderTopLeftRadius: SCREEN_RADIUS,
+    borderTopRightRadius: SCREEN_RADIUS,
     borderTopWidth: 1,
     paddingHorizontal: BRAND.space[5],
     paddingTop: BRAND.space[2],
@@ -299,6 +306,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: -6,
     marginBottom: 2,
+    // The whole width of the sheet's top edge is grabbable
+    marginHorizontal: -BRAND.space[5],
+    ...(Platform.OS === 'web' ? ({ cursor: 'grab' } as object) : null),
+  },
+  skirt: {
+    position: 'absolute',
+    top: '100%',
+    // Overlap by a pixel so no hairline shows between the card and the skirt
+    marginTop: -1,
+    left: 0,
+    right: 0,
+    height: 600,
   },
   grabber: {
     width: 40,

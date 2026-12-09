@@ -4,7 +4,7 @@
     "welcome": "Join Study",
     "subtitle": "Enter your clinic join code or personal participant ID. Zero email, name, or phone number collected.",
     "label": "Study code or participant ID",
-    "placeholder": "e.g. HEL-2026",
+    "placeholder": "CODE",
     "paste": "Paste",
     "paste_hint": "You can paste an entire SMS or email — we extract the code automatically.",
     "code_extracted": "Extracted code {{code}} from message ✓",
@@ -17,7 +17,7 @@
     "error_auth_failed": "Authentication failed. Please try again.",
     "error_invalid_code_title": "Invalid Code",
     "error_invalid_code_long": "The access code you entered is not recognized or has expired.",
-    "error_too_many_attempts": "Too many wrong codes. Wait 15 minutes and try again.",
+    "error_too_many_attempts": "Too many incorrect codes. Wait 15 minutes and try again.",
     "error_save_failed": "Failed to save session securely."
   },
   "dashboard": {
@@ -50,7 +50,7 @@
     "intervention_completed": "Event Completed",
     "progress": "{{done}} done · {{open}} open",
     "open_until": "Open until {{time}}",
-    "next_survey": "Next scheduled prompt opens at {{time}}",
+    "next_survey": "Next scheduled survey opens at {{time}}",
     "sync_waiting_one": "{{count}} response waiting to sync",
     "sync_waiting_other": "{{count}} responses waiting to sync",
     "sync_body": "Your answers are saved safely on this device and will upload automatically once back online.",
@@ -59,12 +59,14 @@
     "self_sub": "Capture stress or symptom shifts whenever they occur.",
     "account": "Account and study options",
     "leave_title": "Leave Study or Sign Out",
-    "leave_body": "Drag downward to dismiss. If leaving the study, you may optionally share a reason to help researchers improve.",
-    "reason_notifications": "Too many prompts",
-    "reason_schedule": "Schedule did not fit",
-    "reason_long": "Surveys felt long",
-    "reason_other": "Other / prefer not to say",
-    "reason_note": "Optional additional note...",
+    "leave_body": "If you leave the study, you can answer the two questions below to help the researchers improve it. Drag the handle down to close.",
+    "reason_question": "What is the main reason you are leaving the study?",
+    "reason_notifications": "Survey reminders came too often",
+    "reason_schedule": "The schedule did not fit my daily life",
+    "reason_long": "The surveys felt too long",
+    "reason_other": "Another reason / prefer not to say",
+    "reason_note_question": "Is there anything else you would like to tell the researchers?",
+    "reason_note": "Write your answer here...",
     "withdraw": "Withdraw from Study",
     "signout_only": "Just sign out on this device",
     "theme_label": "Appearance",
@@ -89,16 +91,16 @@
     "subtitle": "Personal adherence and response trajectory",
     "entries_label": "Completed entries",
     "adherence_meta": "{{rate}}% adherence · {{open}} open",
-    "all_metrics": "All",
     "export_csv": "Download CSV Report",
     "export_toast": "Downloaded CSV report",
     "no_daily_data": "No numerical trajectory data available yet.",
-    "daily_progression": "Response Trajectory",
-    "select_question": "Select at least one metric below.",
-    "scale_badge": "Scaled 0–100",
-    "toggle_questions": "Visible metrics",
+    "load_failed": "Could not load your report. Pull to retry by reopening this tab.",
     "notice_title": "Notice",
     "notice_msg": "Direct CSV file downloads are supported in the web/PWA version.",
+    "weekdays": "Su,Mo,Tu,We,Th,Fr,Sa",
+    "level_low": "Low",
+    "level_mid": "Mid",
+    "level_high": "High",
     "intervention_date": "Event Date"
   },
   "consent": {
@@ -146,7 +148,7 @@
     "back": "Back",
     "answered_meta": "{{done}} / {{total}} answered",
     "window_closed_title": "Response window closed",
-    "window_closed_body": "This momentary assessment window has expired to protect data validity. The next prompt will appear on schedule.",
+    "window_closed_body": "This momentary assessment window has expired to protect data validity. The next survey will appear on schedule.",
     "back_to_dashboard": "Back to Dashboard",
     "optional": "Optional",
     "close": "Close",
@@ -174,10 +176,18 @@
   },
   "install": {
     "title": "Add to Home Screen for Reminders",
+    "body_direct": "Get survey reminders on time.",
+    "action": "Install app →",
     "body_ios": "Tap Share, then “Add to Home Screen”, to get survey reminders on time.",
     "body_android": "Open the browser menu and tap “Install app” to get survey reminders on time.",
     "body_other": "Install this app from your browser’s menu to get survey reminders on time.",
     "dismiss": "Dismiss install tip"
+  },
+  "notifications_blocked": {
+    "title": "Notifications are blocked",
+    "body_ios": "You will not be reminded about new surveys. Allow notifications in Settings → Notifications → EMA.",
+    "body_android": "You will not be reminded about new surveys. Allow notifications: long-press the app icon → App info → Notifications.",
+    "body_other": "You will not be reminded about new surveys. Allow notifications in your browser’s site settings."
   },
   "reminders": {
     "later": "Later",
@@ -192,10 +202,6 @@
       "title": "Turn on reminders",
       "body": "The app reminds you when a questionnaire is ready. Allow notifications so you do not miss any.",
       "button": "Allow notifications"
-    },
-    "blocked": {
-      "title": "Reminders are turned off",
-      "body": "Notifications are blocked for this app, so you will not get reminders. You can allow them in your phone's or browser's settings."
     }
   }
 }

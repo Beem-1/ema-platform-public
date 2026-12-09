@@ -13,6 +13,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -119,7 +120,9 @@ export function SwipeToastProvider({ children }: { children: React.ReactNode }) 
               })
             );
           } else {
-            translateY.set(withTiming(0, { duration: 200, easing: EASE_OUT }));
+            translateY.set(
+              withSpring(0, { duration: 260, dampingRatio: 1, velocity: e.velocityY })
+            );
             scheduleOnRN(scheduleHide, 2200);
           }
         }),

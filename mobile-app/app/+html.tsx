@@ -65,10 +65,8 @@ html, body {
   overscroll-behavior: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]), html:not([data-theme="light"]) body {
-    background-color: ${BRAND.darkColors.frame};
-  }
+html[data-theme="dark"], html[data-theme="dark"] body {
+  background-color: ${BRAND.darkColors.frame};
 }
 
 button, a, label, [role="button"], [role="tab"] {
@@ -80,6 +78,10 @@ button, a, label, [role="button"], [role="tab"] {
 
 input, textarea, select {
   font-size: 16px;
+}
+
+input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
+  outline: none;
 }
 
 .ema-top-scroll-fade {
@@ -173,7 +175,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content"
         />
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="light" />
 
         {/* Preload critical self-hosted variable fonts for zero FOUT / zero CLS */}
         <link
@@ -203,16 +205,6 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="EMA Surveys" />
         <meta name="theme-color" id="meta-theme-color" content={BRAND.colors.canvas} />
-        <meta
-          name="theme-color"
-          media="(prefers-color-scheme: light)"
-          content={BRAND.colors.canvas}
-        />
-        <meta
-          name="theme-color"
-          media="(prefers-color-scheme: dark)"
-          content={BRAND.darkColors.canvas}
-        />
         <meta name="mobile-web-app-capable" content="yes" />
 
         {/* PWA Manifest & Touch Icon */}

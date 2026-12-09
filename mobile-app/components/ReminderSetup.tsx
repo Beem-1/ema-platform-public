@@ -11,8 +11,9 @@ import { Text } from './AppText';
 //   (Safari only allows notifications for apps added there);
 // - the browser's permission, which iOS only asks for after a tap.
 // This card shows whichever step is missing, and nothing once both are done.
+// A blocked permission has its own banner on the home screen.
 
-type Step = 'add-to-home-screen' | 'allow' | 'blocked' | null;
+type Step = 'add-to-home-screen' | 'allow' | null;
 
 const SNOOZE_KEY = 'reminder_setup_snoozed_until';
 
@@ -31,7 +32,6 @@ function currentStep(): Step {
   if (isAppleMobile() && !isStandalone()) return 'add-to-home-screen';
   if (!('Notification' in window)) return null;
   if (Notification.permission === 'default') return 'allow';
-  if (Notification.permission === 'denied') return 'blocked';
   return null;
 }
 
@@ -87,11 +87,6 @@ export default function ReminderSetup() {
             <Text style={[styles.secondaryText, link]}>{t('reminders.later')}</Text>
           </TouchableOpacity>
         </View>
-      )}
-      {step === 'blocked' && (
-        <TouchableOpacity style={styles.secondary} onPress={later}>
-          <Text style={[styles.secondaryText, link]}>{t('reminders.later')}</Text>
-        </TouchableOpacity>
       )}
     </View>
   );

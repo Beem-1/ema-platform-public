@@ -14,6 +14,9 @@ export type BrandPalette = {
   [K in keyof typeof TOKENS.colors]: string;
 };
 
+/** Corner radius of the phone screen: the desktop web frame and bottom sheets share it. */
+export const SCREEN_RADIUS = 38;
+
 export const BRAND = {
   appName: process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Hub',
   organizationName:
