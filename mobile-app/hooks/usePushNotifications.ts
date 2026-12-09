@@ -5,7 +5,8 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { supabase } from '../utils/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
+import { isSurveyPath, takePendingTarget } from '../utils/pendingTarget';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -48,17 +49,43 @@ export function usePushNotifications() {
   }, [router]);
 
   useEffect(() => {
-    if (Platform.OS === 'web' && 'serviceWorker' in navigator) {
-      const handleMessage = (event: MessageEvent) => {
-        if (event.data && event.data.type === 'EXPO_ROUTER_PUSH') {
-          router.push(event.data.url);
-        }
-      };
-      navigator.serviceWorker.addEventListener('message', handleMessage);
-      return () => {
-        navigator.serviceWorker.removeEventListener('message', handleMessage);
-      };
-    }
+    if (Platform.OS !== 'web' || !('serviceWorker' in navigator)) return;
+
+    let last = { url: '', at: 0 };
+    const open = async (messageUrl?: string) => {
+      const stored = await takePendingTarget();
+      const url = stored ?? (isSurveyPath(messageUrl) ? messageUrl : null);
+      if (!url || url === window.location.pathname + window.location.search) return;
+      // The message and the resume event can both report the same tap.
+      if (url === last.url && Date.now() - last.at < 3000) return;
+      last = { url, at: Date.now() };
+      router.push(url as Href);
+    };
+
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const handleResume = () => {
+      if (document.visibilityState !== 'visible') return;
+      open();
+      // The app can resume before the service worker has stored the target.
+      clearTimeout(retry);
+      retry = setTimeout(open, 1000);
+    };
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'EXPO_ROUTER_PUSH') open(event.data.url);
+    };
+
+    handleResume();
+    navigator.serviceWorker.addEventListener('message', handleMessage);
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+    window.addEventListener('pageshow', handleResume);
+    return () => {
+      clearTimeout(retry);
+      navigator.serviceWorker.removeEventListener('message', handleMessage);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+      window.removeEventListener('pageshow', handleResume);
+    };
   }, [router]);
 
   useEffect(() => {
