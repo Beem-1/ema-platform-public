@@ -1,0 +1,36 @@
+.bone {
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--surface-border) 68%, var(--surface-muted));
+  animation: bonePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes bonePulse {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+.bentoTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: var(--space-5);
+}
+
+.bentoBottom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+@media (max-width: 1120px) {
+  .bentoTop,
+  .bentoBottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+    opacity: 0.78;
+  }
+}

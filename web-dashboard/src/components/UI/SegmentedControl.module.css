@@ -1,0 +1,176 @@
+.track {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  /* A filled, borderless groove: the raised thumb alone shows the selection. */
+  background: color-mix(in srgb, var(--foreground) 6%, var(--surface-muted));
+  gap: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.fullWidth {
+  display: grid;
+  width: 100%;
+}
+
+.pill {
+  border-radius: var(--radius-full);
+}
+
+.compact {
+  border-radius: var(--radius-sm);
+}
+
+.pill.compact {
+  border-radius: var(--radius-full);
+}
+
+.item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: transparent;
+  color: var(--foreground-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 160ms ease,
+    transform var(--duration-press-out) var(--ease-out);
+}
+
+.pill .item {
+  border-radius: var(--radius-full);
+}
+
+.compact .item {
+  min-height: 28px;
+  padding: 2px var(--space-3);
+  border-radius: 6px;
+}
+
+.pill.compact .item {
+  border-radius: var(--radius-full);
+}
+
+.item:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:hover:not([data-active='true']) {
+    color: var(--foreground);
+  }
+}
+
+.item[data-active='true'] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+/* The selected label is heavier: reserve its bold width up front so the
+   segments never change size when the selection moves. */
+.label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.label[data-text]::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface);
+  /* Raised above the groove: a hairline plus a soft drop, like a physical knob. */
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme='dark'] .thumb {
+  /* In dark mode the knob is lighter than the groove, not darker. */
+  background: color-mix(in srgb, var(--foreground) 16%, var(--surface));
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--foreground-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.item[data-active='true'] .badge {
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .item {
+    min-height: 38px;
+  }
+
+  .compact .item {
+    min-height: 32px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .track {
+    border: 1px solid var(--surface-border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: color 120ms ease;
+  }
+
+  .item:active:not(:disabled) {
+    transform: none;
+  }
+}

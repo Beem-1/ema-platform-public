@@ -1,15 +1,22 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { Toaster, toast as sonnerToast } from 'sonner';
+import { Dialog } from '@base-ui/react/dialog';
+import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { Button } from './Button';
+import styles from './FeedbackProvider.module.css';
 
 type ToastTone = 'success' | 'error' | 'info';
 
-interface ToastItem {
-  id: number;
-  message: string;
-  tone: ToastTone;
+export interface ToastOptions {
+  description?: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
+  duration?: number;
 }
 
 interface ConfirmOptions {
@@ -21,7 +28,7 @@ interface ConfirmOptions {
 }
 
 interface FeedbackContextValue {
-  toast: (message: string, tone?: ToastTone) => void;
+  toast: (message: string, tone?: ToastTone, options?: ToastOptions) => void;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
 }
 
@@ -33,17 +40,30 @@ const FeedbackContext = createContext<FeedbackContextValue>({
 export const useFeedback = () => useContext(FeedbackContext);
 
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
   const resolverRef = useRef<((val: boolean) => void) | null>(null);
-  const nextId = useRef(1);
 
-  const toast = useCallback((message: string, tone: ToastTone = 'info') => {
-    const id = nextId.current++;
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+  const toast = useCallback((message: string, tone: ToastTone = 'info', options?: ToastOptions) => {
+    const icon =
+      tone === 'success' ? (
+        <CheckCircle2 size={17} style={{ color: 'var(--accent-sage-deep)' }} />
+      ) : tone === 'error' ? (
+        <AlertCircle size={17} style={{ color: 'var(--danger)' }} />
+      ) : (
+        <Info size={17} style={{ color: 'var(--foreground-muted)' }} />
+      );
+
+    sonnerToast(message, {
+      icon,
+      description: options?.description,
+      duration: options?.duration ?? 4200,
+      action: options?.action
+        ? {
+            label: options.action.label,
+            onClick: options.action.onClick,
+          }
+        : undefined,
+    });
   }, []);
 
   const confirm = useCallback((options: ConfirmOptions) => {
@@ -65,127 +85,64 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     <FeedbackContext.Provider value={{ toast, confirm }}>
       {children}
 
-      {/* Accessible Confirm Dialog */}
-      {confirmState && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ema-confirm-title"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            background: 'rgba(15, 18, 14, 0.48)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 'var(--space-5)',
-          }}
-          onClick={() => resolveConfirm(false)}
-        >
-          <div
-            className="bento-card fade-in"
-            style={{
-              maxWidth: '440px',
-              width: '100%',
-              padding: 'var(--space-7)',
-              borderRadius: 'var(--radius-lg)',
-              boxShadow: 'var(--shadow-lg)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 id="ema-confirm-title" style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-lg)' }}>
-              {confirmState.title}
-            </h3>
-            <p style={{ margin: '0 0 var(--space-6)', color: 'var(--foreground-muted)', lineHeight: 1.55, fontSize: 'var(--text-md)' }}>
-              {confirmState.description}
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+      {/* Accessible Confirm Dialog via Base UI AlertDialog */}
+      <AlertDialog.Root
+        open={Boolean(confirmState)}
+        onOpenChange={(open) => {
+          if (!open && confirmState) resolveConfirm(false);
+        }}
+      >
+        <AlertDialog.Portal>
+          <AlertDialog.Backdrop className={styles.backdrop} />
+          <AlertDialog.Popup className={`${styles.popup} ${styles.confirmPopup}`}>
+            <AlertDialog.Title className={styles.title}>
+              {confirmState?.title && confirmState.title}
+            </AlertDialog.Title>
+            <AlertDialog.Description className={styles.confirmDesc}>
+              {confirmState?.description && confirmState.description}
+            </AlertDialog.Description>
+            <div className={styles.confirmActions}>
               <Button onClick={() => resolveConfirm(false)}>
-                {confirmState.cancelLabel || 'Cancel'}
+                {confirmState?.cancelLabel || 'Cancel'}
               </Button>
               <Button
-                variant={confirmState.danger ? 'danger' : 'primary'}
+                variant={confirmState?.danger ? 'danger' : 'primary'}
                 onClick={() => resolveConfirm(true)}
                 autoFocus
               >
-                {confirmState.confirmLabel || 'Confirm'}
+                {confirmState?.confirmLabel || 'Confirm'}
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </AlertDialog.Popup>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
 
-      {/* Non-blocking Toast Stack */}
-      <div
-        aria-live="polite"
-        style={{
-          position: 'fixed',
-          bottom: '1.5rem',
-          right: '1.5rem',
-          zIndex: 1050,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-2)',
-          maxWidth: '380px',
-          pointerEvents: 'none',
+      {/* Sonner Non-blocking Toast Stack (400ms ease, swipe-to-dismiss, tab-hidden pause) */}
+      <Toaster
+        position="bottom-right"
+        gap={8}
+        toastOptions={{
+          style: {
+            background: 'var(--popover-glass)',
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            color: 'var(--foreground)',
+            border: '1px solid var(--glass-border)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-popover)',
+            fontFamily: 'var(--font-sans)',
+            fontSize: 'var(--text-sm)',
+            fontWeight: 500,
+          },
         }}
-      >
-        {toasts.map((item) => {
-          const Icon =
-            item.tone === 'success' ? CheckCircle2 : item.tone === 'error' ? AlertCircle : Info;
-          const iconColor =
-            item.tone === 'success'
-              ? 'var(--accent-sage)'
-              : item.tone === 'error'
-              ? 'var(--danger)'
-              : 'var(--foreground)';
-          return (
-            <div
-              key={item.id}
-              className="bento-card fade-in"
-              style={{
-                pointerEvents: 'auto',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--space-3)',
-                padding: 'var(--space-3) var(--space-4)',
-                borderRadius: '1rem',
-                boxShadow: 'var(--shadow)',
-                background: 'var(--surface)',
-                border: '1px solid var(--surface-border-strong)',
-              }}
-            >
-              <Icon size={18} style={{ color: iconColor, flexShrink: 0 }} />
-              <span style={{ fontSize: 'var(--text-md)', fontWeight: 500, flex: 1, lineHeight: 1.4 }}>
-                {item.message}
-              </span>
-              <button
-                type="button"
-                aria-label="Dismiss notification"
-                onClick={() => setToasts((prev) => prev.filter((t) => t.id !== item.id))}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--foreground-subtle)',
-                  cursor: 'pointer',
-                  padding: 'var(--space-1)',
-                  display: 'flex',
-                }}
-              >
-                <X size={15} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      />
     </FeedbackContext.Provider>
   );
 }
 
 /**
- * Reusable Accessible Modal Shell for forms (e.g. Create Study, JSON Import).
+ * Reusable Accessible Modal Shell built on Base UI Dialog.
+ * Centered scale(0.96) + opacity entrance (220ms) and faster exit (160ms) with focus trapping.
  */
 export function Modal({
   open,
@@ -202,70 +159,38 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: string;
 }) {
-  const titleId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 990,
-        background: 'rgba(15, 18, 14, 0.48)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'var(--space-5)',
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
-      onClick={onClose}
     >
-      <div
-        className="bento-card fade-in"
-        style={{
-          maxWidth,
-          width: '100%',
-          padding: 'var(--space-8)',
-          borderRadius: 'var(--radius-lg)',
-          boxShadow: 'var(--shadow-lg)',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-5)' }}>
-          <div>
-            <h2 id={titleId} style={{ margin: 0, fontSize: 'var(--text-xl)' }}>{title}</h2>
-            {subtitle && (
-              <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-                {subtitle}
-              </p>
-            )}
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.backdrop} />
+        <Dialog.Popup
+          className={styles.popup}
+          style={{ '--modal-max-width': maxWidth } as React.CSSProperties}
+        >
+          <div className={styles.header}>
+            <div>
+              <Dialog.Title className={styles.title}>{title}</Dialog.Title>
+              {subtitle && (
+                <Dialog.Description className={styles.subtitle}>
+                  {subtitle}
+                </Dialog.Description>
+              )}
+            </div>
+            <Dialog.Close
+              aria-label="Close modal"
+              className="btn btn-icon btn-sm"
+            >
+              <X size={16} />
+            </Dialog.Close>
           </div>
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={onClose}
-            className="btn"
-            style={{ padding: 'var(--space-2)', borderRadius: 'var(--radius-full)' }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+          {children}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
