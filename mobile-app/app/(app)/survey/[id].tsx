@@ -22,7 +22,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
@@ -33,9 +33,15 @@ import { supabase } from '../../../utils/supabase';
 import {
   cacheSurveyData,
   enqueueJob,
+  runJob,
   getCachedSurveyData,
 } from '../../../utils/offlineQueue';
 import { getLocalizedField } from '../../../utils/i18n';
+import {
+  checkShowIf,
+  isBlank,
+  resolvePiping,
+} from '../../../utils/surveyLogic';
 import { BRAND } from '../../../constants/brand';
 import { useTenantTheme } from '../../../constants/ThemeContext';
 import {
@@ -45,69 +51,6 @@ import {
   project,
   rubberband,
 } from '../../../constants/motion';
-
-function evalCondition(
-  rule: { question_order: number; operator: string; value: any },
-  allQuestions: any[],
-  answers: Record<string, any>
-): boolean {
-  const depQ = allQuestions[rule.question_order];
-  if (!depQ) return true;
-  const actual = answers[depQ.id];
-  if (actual === null || actual === undefined || actual === '') return false;
-
-  const actualNum = Number(actual);
-  const targetNum = Number(rule.value);
-
-  switch (rule.operator) {
-    case 'eq':
-      return String(actual).toLowerCase() === String(rule.value).toLowerCase();
-    case 'neq':
-      return String(actual).toLowerCase() !== String(rule.value).toLowerCase();
-    case 'gt':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum > targetNum;
-    case 'lt':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum < targetNum;
-    case 'gte':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum >= targetNum;
-    case 'lte':
-      return !isNaN(actualNum) && !isNaN(targetNum) && actualNum <= targetNum;
-    default:
-      return true;
-  }
-}
-
-function checkShowIf(
-  showIf: any,
-  allQuestions: any[],
-  answers: Record<string, any>
-): boolean {
-  if (!showIf) return true;
-  if (Array.isArray(showIf.all)) {
-    return showIf.all.every((r: any) => evalCondition(r, allQuestions, answers));
-  }
-  if (Array.isArray(showIf.any)) {
-    return showIf.any.some((r: any) => evalCondition(r, allQuestions, answers));
-  }
-  return evalCondition(showIf, allQuestions, answers);
-}
-
-/** Replaces {{q1}}, {{q2}}, ... tokens with prior answers (1-based question index). */
-function resolvePiping(
-  text: string,
-  allQuestions: any[],
-  answers: Record<string, any>
-): string {
-  if (!text || !text.includes('{{')) return text;
-  return text.replace(/\{\{\s*q(\d+)\s*\}\}/gi, (_match, numStr) => {
-    const idx = Number(numStr) - 1;
-    const q = allQuestions[idx];
-    if (!q) return '';
-    const val = answers[q.id];
-    if (val === null || val === undefined || val === '') return '—';
-    return Array.isArray(val) ? val.join(', ') : String(val);
-  });
-}
 
 export default function SurveyScreen() {
   const { id, scheduleId } = useLocalSearchParams();
@@ -171,7 +114,7 @@ export default function SurveyScreen() {
     }
   }, [id, reduced, sheetOpacity, sheetY]);
 
-  // Escape key closes the survey on the web
+  // Escape key closes survey on Web
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -335,7 +278,6 @@ export default function SurveyScreen() {
     ];
 
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
-
   };
 
   const visibleQuestions = useMemo(
@@ -346,11 +288,7 @@ export default function SurveyScreen() {
   const progress = useMemo(() => {
     const answerable = visibleQuestions.filter((q) => !q.options?.is_instruction);
     const total = answerable.length;
-    const done = answerable.filter((q) => {
-      const v = answers[q.id];
-      if (Array.isArray(v)) return v.length > 0;
-      return v !== null && v !== '' && v !== undefined;
-    }).length;
+    const done = answerable.filter((q) => !isBlank(answers[q.id])).length;
     return { done, total, ratio: total > 0 ? done / total : 0 };
   }, [visibleQuestions, answers]);
 
@@ -412,11 +350,7 @@ export default function SurveyScreen() {
 
     const missing = visibleQuestions
       .filter((q) => !q.options?.is_instruction && !q.options?.is_optional)
-      .some((q) => {
-        const v = answers[q.id];
-        if (Array.isArray(v)) return v.length === 0;
-        return v === null || v === '' || v === undefined;
-      });
+      .some((q) => isBlank(answers[q.id]));
     if (missing) {
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -437,13 +371,7 @@ export default function SurveyScreen() {
 
     const buildPayload = (participantId: string | null) =>
       Object.keys(answers)
-        .filter(
-          (qId) =>
-            visibleIds.has(qId) &&
-            answers[qId] !== undefined &&
-            answers[qId] !== null &&
-            answers[qId] !== ''
-        )
+        .filter((qId) => visibleIds.has(qId) && answers[qId] !== undefined && answers[qId] !== null && answers[qId] !== '')
         .map((qId) => {
           const history = editHistoryRef.current[qId] || [];
           const firstTouch = firstTouchRef.current[qId];
@@ -465,43 +393,23 @@ export default function SurveyScreen() {
           };
         });
 
+
     let savedOffline = false;
+    const participantId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const job = {
+      payload: buildPayload(participantId),
+      scheduleId: scheduleId ? scheduleId.toString() : null,
+      participantId: participantId || '',
+      isAcuteExperience: triggersAnchorPost,
+      done: {} as { responses?: boolean },
+    };
 
     try {
-      const participantId = await AsyncStorage.getItem('participant_id');
-      const payload = buildPayload(participantId);
-
-      if (scheduleId) {
-        const { error: insertError } = await supabase
-          .from('responses')
-          .upsert(payload, { onConflict: 'schedule_id, question_id' });
-        if (insertError) throw insertError;
-        const { error: schedError } = await supabase
-          .from('schedules')
-          .update({ status: 'completed' })
-          .eq('id', scheduleId);
-        if (schedError) throw schedError;
-      } else {
-        const { error: insertError } = await supabase.from('responses').insert(payload);
-        if (insertError) throw insertError;
-      }
-
-      if (triggersAnchorPost) {
-        const { error: rpcError } = await supabase.rpc('schedule_post_intervention', {
-          p_participant_id: participantId,
-          p_session_date: new Date().toISOString(),
-        });
-        if (rpcError) console.error('Failed to trigger post-intervention schedule:', rpcError);
-      }
+      await runJob(job, submittedAt);
     } catch {
+      // Keep what already reached the server in `done` so the retry doesn't duplicate it.
       savedOffline = true;
-      const participantId = await AsyncStorage.getItem('participant_id');
-      await enqueueJob({
-        payload: buildPayload(participantId),
-        scheduleId: scheduleId ? scheduleId.toString() : null,
-        participantId: participantId || '',
-        isAcuteExperience: triggersAnchorPost,
-      });
+      await enqueueJob(job);
     }
 
     if (Platform.OS !== 'web') {
@@ -527,6 +435,7 @@ export default function SurveyScreen() {
         const isFocused = focusedInputId === q.id;
         return (
           <TextInput
+            maxLength={5000}
             style={[
               styles.noteInput,
               {
@@ -554,6 +463,7 @@ export default function SurveyScreen() {
         return (
           <View style={styles.numberRow}>
             <TextInput
+              maxLength={20}
               style={[
                 styles.numberInput,
                 {
@@ -621,7 +531,7 @@ export default function SurveyScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     onPress={() => {
-                      if (Platform.OS !== 'web') Haptics.selectionAsync();
+                      Haptics.selectionAsync();
                       setAnswer(q.id, num);
                     }}
                     contentStyle={[
@@ -671,7 +581,7 @@ export default function SurveyScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   onPress={() => {
-                    if (Platform.OS !== 'web') Haptics.selectionAsync();
+                    Haptics.selectionAsync();
                     if (isMulti) {
                       if (isSelected) {
                         setAnswer(
@@ -765,6 +675,7 @@ export default function SurveyScreen() {
       </View>
     );
   }
+
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>

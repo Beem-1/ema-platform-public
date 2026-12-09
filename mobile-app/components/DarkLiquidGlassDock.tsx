@@ -2,14 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Animated, {
+  Extrapolation,
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT, useSheetDim } from '../constants/motion';
@@ -21,7 +24,7 @@ const VISIBLE_TABS = ['index', 'chat', 'report'] as const;
  * Apple Dark Liquid Glass Bottom Dock:
  * - Strictly text-only (`Kyselyt / Viestit / Edistyminen` · `Surveys / Chat / Progress`) — zero icons, zero emojis
  * - 180ms EASE_OUT GPU-sliding glass lens
- * - Linked to SheetDimContext so bottom sheets gently push the dock back
+ * - Linked to SheetDimContext so the dock slides away while a bottom sheet is open
  */
 export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTabBarProps) {
   const { colors } = useTenantTheme();
@@ -56,17 +59,27 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
     }
   }, [activeIdx, pillX, reduced, tabWidth]);
 
+  // The dock is drawn above every tab screen, so it must get out of the way of
+  // bottom sheets: otherwise it covers their lowest actions and steals taps.
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useAnimatedReaction(
+    () => (sheetDim ? sheetDim.get() > 0.001 : false),
+    (open, previous) => {
+      if (open !== previous) scheduleOnRN(setSheetOpen, open);
+    },
+    [sheetDim]
+  );
+
   const dockDimStyle = useAnimatedStyle(() => {
     const p = sheetDim ? sheetDim.get() : 0;
-    if (reduced || p <= 0.001) {
-      return { opacity: 1 - p * 0.28 };
+    const opacity = interpolate(p, [0, 0.6], [1, 0], Extrapolation.CLAMP);
+    if (reduced) {
+      return { opacity };
     }
     return {
-      opacity: interpolate(p, [0, 1], [1, 0.72]),
-      transform: [
-        { translateY: interpolate(p, [0, 1], [0, 6]) },
-        { scale: interpolate(p, [0, 1], [1, 0.95]) },
-      ],
+      opacity,
+      transform: [{ translateY: interpolate(p, [0, 1], [0, 80]) }],
     };
   });
 
@@ -79,6 +92,8 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
   return (
     <Animated.View
       accessibilityRole="tablist"
+      pointerEvents={sheetOpen ? 'none' : 'auto'}
+      aria-hidden={sheetOpen}
       {...(Platform.OS === 'web' ? ({ className: 'ema-dark-dock' } as any) : null)}
       style={[
         styles.dockOuter,
