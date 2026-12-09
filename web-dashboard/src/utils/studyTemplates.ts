@@ -1,4 +1,4 @@
-export interface TemplateQuestion {
+interface TemplateQuestion {
   type: 'slider' | 'likert' | 'multiple_choice' | 'open_text' | 'number';
   text: string;
   options?: Record<string, unknown> | null;

@@ -1,7 +1,7 @@
 'use client';
 
 import { logAudit } from '@/utils/audit';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -11,16 +11,41 @@ import {
   Copy,
   Trash2,
   Plus,
-  Save,
   FileJson,
   Sparkles,
   GitBranch,
   Smartphone,
   X,
+  GripVertical,
 } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { supabase } from '@/utils/supabase';
 import { useFeedback, Modal } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
+import { PublishBar } from './PublishBar';
+import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { useStudy } from '@/components/StudyContext/StudyContext';
+import { SegmentedControl } from '@/components/UI/SegmentedControl';
+import { Switch } from '@/components/UI/Switch';
+import { SelectField } from '@/components/UI/SelectField';
+import { STARTER_TEMPLATES, type StarterTemplate } from './starterTemplates';
 import styles from './SurveyComposer.module.css';
 
 export type BuilderQuestionType =
@@ -32,7 +57,7 @@ export type BuilderQuestionType =
   | 'open_text'
   | 'instruction';
 
-export interface ShowIfRule {
+interface ShowIfRule {
   question_order: number;
   operator: 'eq' | 'neq' | 'gte' | 'lte';
   value: string | number;
@@ -75,316 +100,51 @@ function resolvePreviewPiping(
   });
 }
 
-interface StarterTemplate {
-  id: string;
-  badge: string;
-  title_en: string;
-  title_fi: string;
-  desc_en: string;
-  desc_fi: string;
-  triggerType: 'scheduled' | 'event';
-  eventLabel_en?: string;
-  eventLabel_fi?: string;
-  questions: Omit<BuilderQuestion, 'id'>[];
-}
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const STARTER_TEMPLATES: StarterTemplate[] = [
-  {
-    id: 'esm-affect-context',
-    badge: 'Experience sampling · 6×/day',
-    title_en: 'Momentary affect and context (ESM)',
-    title_fi: 'Hetkellinen tunnetila ja konteksti (ESM)',
-    desc_en: 'A ready-made experience sampling questionnaire: momentary affect, social context and answer piping.',
-    desc_fi: 'Valmis kokemusotantakysely: hetkellinen tunnetila, sosiaalinen konteksti ja vastausten upotus.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'slider',
-        text_en: 'Right now, how happy or content do you feel?',
-        text_fi: 'Kuinka tyytyväiseksi tai iloiseksi tunnet olosi juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Not at all',
-        maxLabel_en: 'Extremely',
-        minLabel_fi: 'Ei lainkaan',
-        maxLabel_fi: 'Erittäin paljon',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'slider',
-        text_en: 'Right now, how distressed or overwhelmed do you feel?',
-        text_fi: 'Kuinka kuormittuneeksi tai ahdistuneeksi tunnet olosi juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Not at all',
-        maxLabel_en: 'Extremely',
-        minLabel_fi: 'Ei lainkaan',
-        maxLabel_fi: 'Erittäin paljon',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'multiple_choice',
-        text_en: 'Who are you with right now?',
-        text_fi: 'Kenen seurassa olet juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: ['Alone', 'Family / Partner', 'Friends', 'Colleagues / Classmates', 'Strangers'],
-        choices_fi: ['Yksin', 'Perhe / Puoliso', 'Ystävät', 'Kollegat / Opiskelukaverit', 'Tuntemattomat'],
-        allowMultiple: true,
-        show_if: null,
-      },
-    ],
-  },
-  {
-    id: 'wellbeing-ema',
-    badge: 'EMA · 3×/day',
-    title_en: 'Daily Wellbeing & Mood Check-in',
-    title_fi: 'Päivittäinen vireys- ja mielialakysely',
-    desc_en: 'Quick momentary check-in with conditional stress follow-up.',
-    desc_fi: 'Nopea hetkellinen vointikysely ehdollisella kuormitusjatkokysymyksellä.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'slider',
-        text_en: 'How positive is your mood right now?',
-        text_fi: 'Kuinka hyvä mielialasi on juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Very low',
-        maxLabel_en: 'Very positive',
-        minLabel_fi: 'Erittäin matala',
-        maxLabel_fi: 'Erittäin hyvä',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'likert',
-        text_en: 'Right now, I feel stressed or overloaded.',
-        text_fi: 'Tunnen itseni juuri nyt kuormittuneeksi tai stressaantuneeksi.',
-        is_optional: false,
-        min: 1,
-        max: 5,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Strongly disagree',
-        maxLabel_en: 'Strongly agree',
-        minLabel_fi: 'Täysin eri mieltä',
-        maxLabel_fi: 'Täysin samaa mieltä',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'open_text',
-        text_en: 'What is contributing most to your stress right now?',
-        text_fi: 'Mikä kuormittaa sinua tällä hetkellä eniten?',
-        is_optional: true,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: { question_order: 1, operator: 'gte', value: 4 },
-      },
-    ],
-  },
-  {
-    id: 'sleep-diary',
-    badge: 'Morning Diary',
-    title_en: 'Morning Sleep & Recovery Log',
-    title_fi: 'Aamuinen uni- ja palautumispäiväkirja',
-    desc_en: 'Tracks sleep duration, restfulness, and nighttime awakenings.',
-    desc_fi: 'Seuraa unen kestoa, palauttavuutta ja yöheräilyä.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'number',
-        text_en: 'Approximately how many hours did you sleep last night?',
-        text_fi: 'Kuinka monta tuntia nukuit suurin piirtein viime yönä?',
-        is_optional: false,
-        min: 0,
-        max: 16,
-        scale: 5,
-        unit: 'h',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'rating',
-        text_en: 'How restorative was your sleep overall?',
-        text_fi: 'Kuinka palauttavaa unesi oli kokonaisuutena?',
-        is_optional: false,
-        min: 1,
-        max: 5,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Poor',
-        maxLabel_en: 'Restorative',
-        minLabel_fi: 'Heikko',
-        maxLabel_fi: 'Erittäin palauttava',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'multiple_choice',
-        text_en: 'Did you wake up during the night?',
-        text_fi: 'Heräilitkö yön aikana?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: ['No awakenings', 'Once briefly', 'Several times'],
-        choices_fi: ['En heräillyt', 'Kerran lyhyesti', 'Useita kertoja'],
-        allowMultiple: false,
-        show_if: null,
-      },
-    ],
-  },
-  {
-    id: 'work-flow',
-    badge: 'ESM · Work / Study',
-    title_en: 'Focus, Context & Cognitive Load',
-    title_fi: 'Keskittyminen, tilanne ja kuormitus',
-    desc_en: 'Experience sampling for workplace, academic, or learning studies.',
-    desc_fi: 'Kokemusotantakysely työ-, oppimis- tai arkitutkimukseen.',
-    triggerType: 'scheduled',
-    questions: [
-      {
-        type: 'multiple_choice',
-        text_en: 'What is your primary activity right now?',
-        text_fi: 'Mitä teet pääasiassa juuri nyt?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: ['Focused work / study', 'Meeting / collaboration', 'Break / rest', 'Leisure / other'],
-        choices_fi: ['Keskittymistyö / opiskelu', 'Palaveri / yhteistyö', 'Tauko / lepo', 'Vapaa-aika / muu'],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'slider',
-        text_en: 'How absorbed and focused are you in what you are doing?',
-        text_fi: 'Kuinka syventynyt ja keskittynyt olet tekemiseesi?',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Distracted',
-        maxLabel_en: 'Deeply focused',
-        minLabel_fi: 'Hajamielinen',
-        maxLabel_fi: 'Syvästi keskittynyt',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-    ],
-  },
-  {
-    id: 'event-diary',
-    badge: 'Event-Triggered',
-    title_en: 'Momentary Event / Symptom Log',
-    title_fi: 'Tapahtuma- tai oirepäiväkirja',
-    desc_en: 'Participant-initiated entry whenever a target event occurs.',
-    desc_fi: 'Osallistujan itse käynnistämä kirjaus silloin kun tapahtuma ilmenee.',
-    triggerType: 'event',
-    eventLabel_en: 'Log Event Now',
-    eventLabel_fi: 'Kirjaa tapahtuma',
-    questions: [
-      {
-        type: 'rating',
-        text_en: 'How intense or notable was this event?',
-        text_fi: 'Kuinka voimakas tai merkittävä tämä tilanne oli?',
-        is_optional: false,
-        min: 1,
-        max: 5,
-        scale: 5,
-        unit: '',
-        minLabel_en: 'Mild',
-        maxLabel_en: 'Very strong',
-        minLabel_fi: 'Lievä',
-        maxLabel_fi: 'Erittäin voimakas',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-      {
-        type: 'open_text',
-        text_en: 'Briefly describe the situation:',
-        text_fi: 'Kuvaile tilannetta lyhyesti:',
-        is_optional: false,
-        min: 0,
-        max: 100,
-        scale: 5,
-        unit: '',
-        minLabel_en: '',
-        maxLabel_en: '',
-        minLabel_fi: '',
-        maxLabel_fi: '',
-        choices_en: [],
-        choices_fi: [],
-        allowMultiple: false,
-        show_if: null,
-      },
-    ],
-  },
-];
+type Lang = 'en' | 'fi';
+type LangField = 'text' | 'minLabel' | 'maxLabel';
 
-export function evaluateShowIf(
+/** Text input bound to the `<field>_<lang>` property of a question. */
+function LangInput({ q, field, lang, onPatch, ...rest }: {
+  q: BuilderQuestion;
+  field: LangField;
+  lang: Lang;
+  onPatch: (patch: Partial<BuilderQuestion>) => void;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const key = `${field}_${lang}` as const;
+  return (
+    <input
+      className="ema-input"
+      style={{ background: 'var(--surface)' }}
+      value={q[key]}
+      onChange={(e) => onPatch({ [key]: e.target.value })}
+      {...rest}
+    />
+  );
+}
+
+/** Numeric min/max input; empty string is allowed and flagged. */
+function NumInput({ q, field, onPatch, id }: {
+  q: BuilderQuestion;
+  field: 'min' | 'max';
+  onPatch: (patch: Partial<BuilderQuestion>) => void;
+  id: string;
+}) {
+  return (
+    <input
+      id={id}
+      type="number"
+      className="ema-input"
+      style={{ background: 'var(--surface)', borderColor: q[field] === '' ? 'var(--danger)' : undefined }}
+      value={q[field]}
+      onChange={(e) => onPatch({ [field]: e.target.value === '' ? '' : Number(e.target.value) })}
+    />
+  );
+}
+
+function evaluateShowIf(
   rule: ShowIfRule | null | undefined,
   questions: BuilderQuestion[],
   previewAnswers: Record<string, PreviewAnswerValue>
@@ -467,6 +227,63 @@ export function mapDbQuestionToBuilder(q: DbQuestionRecord): BuilderQuestion {
   };
 }
 
+function SortableQuestionWrapper({
+  id,
+  children,
+}: {
+  id: string;
+  children: (dragProps: {
+    attributes: ReturnType<typeof useSortable>['attributes'];
+    listeners: ReturnType<typeof useSortable>['listeners'];
+    isDragging: boolean;
+    isLifted: boolean;
+    holdPointerDown: (e: React.PointerEvent) => void;
+  }) => React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const reduceMotion = useReducedMotion();
+  const [holding, setHolding] = useState(false);
+
+  // Release the "lifted" state whenever the pointer goes up anywhere.
+  useEffect(() => {
+    if (!holding) return;
+    const release = () => setHolding(false);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [holding]);
+
+  const isLifted = holding || isDragging;
+
+  // Press feedback fires on pointer-down (Apple §1), then hands off to dnd-kit's drag.
+  const holdPointerDown = (e: React.PointerEvent) => {
+    setHolding(true);
+    const handler = (listeners as Record<string, ((ev: React.PointerEvent) => void) | undefined> | undefined)?.onPointerDown;
+    handler?.(e);
+  };
+
+  return (
+    <motion.div
+      ref={setNodeRef}
+      layout="position"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
+    >
+      {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
+    </motion.div>
+  );
+}
+
 export default function SurveyComposer({
   mode,
   studyId,
@@ -491,6 +308,7 @@ export default function SurveyComposer({
   const { toast } = useFeedback();
 
   const [lang, setLang] = useState<'en' | 'fi'>('en');
+  const { activeStudy } = useStudy();
   const [titleEn, setTitleEn] = useState(initialData?.title_en || '');
   const [titleFi, setTitleFi] = useState(initialData?.title_fi || '');
   const [descEn, setDescEn] = useState(initialData?.desc_en || '');
@@ -504,6 +322,27 @@ export default function SurveyComposer({
   const [saving, setSaving] = useState(false);
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  // Screen readers hear the question's position, not its internal id.
+  const questionNumber = (id: string | number) => questions.findIndex((q) => q.id === id) + 1;
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setQuestions((prev) => {
+      const oldIdx = prev.findIndex((q) => q.id === active.id);
+      const newIdx = prev.findIndex((q) => q.id === over.id);
+      if (oldIdx === -1 || newIdx === -1) return prev;
+      const next = arrayMove(prev, oldIdx, newIdx);
+      return remapShowIfAfterReorder(prev, next);
+    });
+  };
   const [jsonOpen, setJsonOpen] = useState(false);
   const [jsonInput, setJsonInput] = useState('{\n  "title": "",\n  "description": "",\n  "questions": []\n}');
   const [previewAnswers, setPreviewAnswers] = useState<Record<string, PreviewAnswerValue>>({});
@@ -536,6 +375,8 @@ export default function SurveyComposer({
   const updateQuestion = (id: string, patch: Partial<BuilderQuestion>) => {
     setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
   };
+
+  const patch = (id: string) => (p: Partial<BuilderQuestion>) => updateQuestion(id, p);
 
   const remapShowIfAfterReorder = (
     prevList: BuilderQuestion[],
@@ -641,7 +482,7 @@ export default function SurveyComposer({
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       if (!q.text_en.trim() && !q.text_fi.trim()) {
-        return toast(`Question #${i + 1} needs a question prompt.`, 'error');
+        return toast(`Question #${i + 1} needs question text.`, 'error');
       }
       if (q.type === 'multiple_choice') {
         const validEn = q.choices_en.map((c) => c.trim()).filter(Boolean);
@@ -809,11 +650,13 @@ export default function SurveyComposer({
     }
 
     if (mode === 'edit' && existingSurveyId) {
-      await supabase.from('surveys').update({ is_active: false }).eq('id', existingSurveyId);
-      await supabase
-        .from('study_protocols')
-        .update({ survey_id: surveyRow.id })
-        .eq('survey_id', existingSurveyId);
+      const [off, relink] = await Promise.all([
+        supabase.from('surveys').update({ is_active: false }).eq('id', existingSurveyId),
+        supabase.from('study_protocols').update({ survey_id: surveyRow.id }).eq('survey_id', existingSurveyId),
+      ]);
+      if (off.error || relink.error) {
+        toast(`Saved, but archiving the previous version failed: ${(off.error || relink.error)!.message}`, 'error');
+      }
     }
 
     setSaving(false);
@@ -824,7 +667,8 @@ export default function SurveyComposer({
         : `Published survey "${resolvedTitleEn}".`,
       'success'
     );
-    router.push('/surveys');
+    // A new survey needs a schedule next; a revision keeps the ones it had.
+    router.push(`/surveys/${surveyRow.id}?tab=${mode === 'edit' ? 'questions' : 'schedule'}`);
   };
 
   const visiblePreviewQuestions = useMemo(
@@ -834,7 +678,7 @@ export default function SurveyComposer({
 
   const handleTestOnMe = async () => {
     if (!studyId || !existingSurveyId) {
-      toast('Publish the survey first to send a live "Test on me" prompt.', 'info');
+      toast('Publish the survey first to send yourself a test copy.', 'info');
       return;
     }
     const { data: testParticipants } = await supabase
@@ -864,8 +708,8 @@ export default function SurveyComposer({
     if (error) {
       toast(error.message, 'error');
     } else {
-      void logAudit(studyId, 'Test prompt queued', 'For a test participant');
-      toast(`Test prompt queued for ${tester.access_code}! Open the participant app to answer now.`, 'success');
+      void logAudit(studyId, 'Test send queued', 'For a test participant');
+      toast(`Test send queued for ${tester.access_code}! Open the participant app to answer now.`, 'success');
     }
   };
 
@@ -873,7 +717,7 @@ export default function SurveyComposer({
     <div className="fade-in">
       {/* Top Action Bar */}
       <header className={styles.topHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>
           <Link
             href={mode === 'edit' && existingSurveyId ? `/surveys/${existingSurveyId}` : '/surveys'}
             className="btn"
@@ -883,67 +727,39 @@ export default function SurveyComposer({
           </Link>
           <div>
             <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>
-              {mode === 'edit' ? 'Edit Survey Instrument' : 'Survey Studio'}
+              {mode === 'edit' ? 'Edit survey' : 'New survey'}
             </h1>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              Author in Finnish, English, or both — preview live on mobile as you build
+              Write in Finnish, English or both. The phone preview updates as you build.
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        {STARTER_TEMPLATES.length > 0 && (
           <button type="button" className="btn" onClick={() => setTemplatesOpen(true)}>
-            <Sparkles size={16} style={{ color: 'var(--accent-sage-deep)' }} />
-            <span>Starter Templates</span>
+            <span>Templates</span>
           </button>
-          <button type="button" className="btn" onClick={() => setJsonOpen(true)}>
-            <FileJson size={16} />
-            <span>JSON Import</span>
-          </button>
-          <button type="button" className="btn btn-primary" onClick={handlePublish} disabled={saving}>
-            <Save size={16} />
-            <span>{saving ? 'Publishing...' : mode === 'edit' ? 'Publish Revision' : 'Publish Survey'}</span>
-          </button>
-        </div>
+        )}
       </header>
+
+      {studyId && (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <StudyPath studyId={studyId} scheduleMode={activeStudy?.schedule_mode} surveyId={existingSurveyId} stepsOnly />
+        </div>
+      )}
 
       {/* Two-Column Studio Workspace: Left Editor + Right Sticky Phone Preview */}
       <div className={styles.studioGrid}>
         {/* Left Column: Builder */}
         <div className={styles.editorCol}>
-          {/* Language Switcher Bar */}
-          <div className={`bento-card ${styles.langBar}`}>
-            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground-muted)' }}>
-              Editing &amp; Preview Language:
-            </span>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <button
-                type="button"
-                className={`btn ${lang === 'fi' ? 'btn-primary' : ''}`}
-                style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
-                onClick={() => setLang('fi')}
-              >
-                FI · Suomi
-              </button>
-              <button
-                type="button"
-                className={`btn ${lang === 'en' ? 'btn-primary' : ''}`}
-                style={{ padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)' }}
-                onClick={() => setLang('en')}
-              >
-                EN · English
-              </button>
-            </div>
-          </div>
-
           {/* Metadata Card */}
           <InfoGuide
             storageKey="survey_composer"
-            title="Choosing Question Types & Conditional Logic (Show If)"
+            title={'Question types and "Show only if"'}
             summary="Keep EMA check-ins short (under 90 seconds) so participants stay engaged over multi-week studies. Use the live phone preview on the right to test your questions as you build."
             examples={[
               {
-                label: 'Slider (0–100 VAS)',
+                label: 'Slider (0–100)',
                 text: 'Best for continuous states like mood, energy, pain, or fatigue. Gives fine-grained numeric data ideal for longitudinal graphs and multilevel modeling.',
               },
               {
@@ -951,18 +767,32 @@ export default function SurveyComposer({
                 text: 'Best for agreement or validated short-form scales (e.g., "Right now I feel stressed: 1 Strongly disagree → 5 Strongly agree").',
               },
               {
-                label: 'Conditional "Show If"',
+                label: '"Show only if"',
                 text: 'Keep surveys short by showing follow-ups only when relevant — e.g. only ask "What caused your stress?" if Stress ≥ 4.',
               },
             ]}
           />
 
           <section className={`bento-card ${styles.card}`}>
-            <h2 className={styles.cardTitle}>Survey Details ({lang.toUpperCase()})</h2>
+            <div className={styles.cardHead}>
+              <h2 className={styles.cardTitle}>Survey Details</h2>
+              <SegmentedControl
+                ariaLabel="Editing and preview language"
+                variant="pill"
+                size="sm"
+                value={lang}
+                onChange={setLang}
+                options={[
+                  { value: 'fi', label: 'Suomi' },
+                  { value: 'en', label: 'English' },
+                ]}
+              />
+            </div>
 
             <div className={styles.field}>
-              <label>Title</label>
+              <label htmlFor="surveycomposer-title">Title</label>
               <input
+                id="surveycomposer-title"
                 className="ema-input"
                 placeholder={
                   lang === 'fi'
@@ -977,8 +807,9 @@ export default function SurveyComposer({
             </div>
 
             <div className={styles.field}>
-              <label>Description / Participant Instructions (optional)</label>
+              <label htmlFor="surveycomposer-description-participant-instructions-optional">Description / Participant Instructions (optional)</label>
               <textarea
+                id="surveycomposer-description-participant-instructions-optional"
                 className="ema-textarea"
                 rows={2}
                 placeholder={
@@ -995,21 +826,24 @@ export default function SurveyComposer({
 
             <div className={styles.row2}>
               <div className={styles.field}>
-                <label>Delivery Trigger</label>
-                <select
-                  className="ema-select"
+                <label htmlFor="surveycomposer-trigger">How is this survey started?</label>
+                <SelectField
+                  id="surveycomposer-trigger"
+                  ariaLabel="How is this survey started?"
                   value={triggerType}
-                  onChange={(e) => setTriggerType(e.target.value as 'scheduled' | 'event')}
-                >
-                  <option value="scheduled">Scheduled (automatic or timed prompts)</option>
-                  <option value="event">Self-Initiated Button (participant logs event anytime)</option>
-                </select>
+                  onValueChange={(val) => setTriggerType(val as 'scheduled' | 'event')}
+                  options={[
+                    { value: 'scheduled', label: 'On a schedule, or when you send it' },
+                    { value: 'event', label: 'By the participant, from a home screen button' },
+                  ]}
+                />
               </div>
 
               {triggerType === 'event' && (
                 <div className={styles.field}>
-                  <label>Home Screen Button Text ({lang.toUpperCase()})</label>
+                  <label htmlFor="surveycomposer-event-label">Home Screen Button Text ({lang.toUpperCase()})</label>
                   <input
+                    id="surveycomposer-event-label"
                     className="ema-input"
                     placeholder={lang === 'fi' ? 'esim. Kirjaa tapahtuma' : 'e.g. Log Event Now'}
                     value={lang === 'en' ? eventLabelEn : eventLabelFi}
@@ -1032,25 +866,25 @@ export default function SurveyComposer({
               </h2>
               <div className={styles.typeButtons}>
                 <button type="button" className="btn" onClick={() => addQuestion('slider')}>
-                  <Plus size={14} /> Slider (0–100)
+                  <Plus size={14} />{' '}Slider (0–100)
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('likert')}>
-                  <Plus size={14} /> Likert (1–5 / 1–7)
+                  <Plus size={14} />{' '}Likert (1–5 / 1–7)
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('multiple_choice')}>
-                  <Plus size={14} /> Choice
+                  <Plus size={14} />{' '}Choice
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('number')}>
-                  <Plus size={14} /> Number + Unit
+                  <Plus size={14} />{' '}Number + Unit
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('rating')}>
-                  <Plus size={14} /> Quick Rating
+                  <Plus size={14} />{' '}Quick Rating
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('open_text')}>
-                  <Plus size={14} /> Open Text
+                  <Plus size={14} />{' '}Open Text
                 </button>
                 <button type="button" className="btn" onClick={() => addQuestion('instruction')}>
-                  <Plus size={14} /> Section Note
+                  <Plus size={14} />{' '}Info text
                 </button>
               </div>
             </div>
@@ -1058,174 +892,169 @@ export default function SurveyComposer({
             {questions.length === 0 ? (
               <div className={styles.emptyBox}>
                 <p style={{ margin: '0 0 var(--space-3)' }}>
-                  Start from scratch using the question types above, or pick a ready-made EMA template.
+                  {STARTER_TEMPLATES.length > 0
+                    ? 'Start from scratch using the question types above, or pick a ready-made template.'
+                    : 'Start by adding a question with the question types above.'}
                 </p>
-                <button type="button" className="btn btn-primary" onClick={() => setTemplatesOpen(true)}>
-                  <Sparkles size={15} /> Browse Starter Templates
-                </button>
+                {STARTER_TEMPLATES.length > 0 && (
+                  <button type="button" className="btn btn-primary" onClick={() => setTemplatesOpen(true)}>
+                    <Sparkles size={15} />{' '}Browse templates
+                  </button>
+                )}
               </div>
             ) : (
-              <div className={styles.qList}>
-                {questions.map((q, idx) => (
-                  <div key={q.id} className={styles.qCard}>
-                    {/* Question Toolbar */}
-                    <div className={styles.qToolbar}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                        <span className="count-circle">{idx + 1}</span>
-                        <select
-                          className="ema-select"
-                          style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-3)', fontSize: 'var(--text-sm)' }}
-                          value={q.type}
-                          onChange={(e) =>
-                            updateQuestion(q.id, { type: e.target.value as BuilderQuestionType })
-                          }
-                        >
-                          <option value="slider">Slider (VAS)</option>
-                          <option value="likert">Likert Scale</option>
-                          <option value="multiple_choice">Multiple Choice</option>
-                          <option value="number">Numeric Input</option>
-                          <option value="rating">Quick 1–5 Rating</option>
-                          <option value="open_text">Open Text</option>
-                          <option value="instruction">Instruction / Stem</option>
-                        </select>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+                accessibility={{
+                  screenReaderInstructions: {
+                    draggable: 'To move a question, press the space bar, then use the arrow keys. Press the space bar again to drop it, or Escape to cancel.',
+                  },
+                  announcements: {
+                    onDragStart: ({ active }) => `Picked up question ${questionNumber(active.id)}.`,
+                    onDragOver: ({ active, over }) =>
+                      over ? `Question ${questionNumber(active.id)} is over position ${questionNumber(over.id)}.` : undefined,
+                    onDragEnd: ({ active, over }) =>
+                      over ? `Question ${questionNumber(active.id)} dropped at position ${questionNumber(over.id)}.` : `Question ${questionNumber(active.id)} dropped.`,
+                    onDragCancel: ({ active }) => `Moving cancelled. Question ${questionNumber(active.id)} stays where it was.`,
+                  },
+                }}
+              >
+                <SortableContext items={questions.map((q) => q.id)} strategy={verticalListSortingStrategy}>
+                  <div className={styles.qList}>
+                    <AnimatePresence mode="popLayout">
+                      {questions.map((q, idx) => (
+                        <SortableQuestionWrapper key={q.id} id={q.id}>
+                          {({ attributes, listeners, isLifted, holdPointerDown }) => (
+                            <>
+                              {/* Question Toolbar */}
+                              <div className={styles.qToolbar}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                                  <button
+                                    type="button"
+                                    className={styles.dragHandle}
+                                    aria-label={`Drag to reorder question ${idx + 1}`}
+                                    title="Hold and drag to reorder"
+                                    {...attributes}
+                                    {...listeners}
+                                    onPointerDown={holdPointerDown}
+                                  >
+                                    <GripVertical size={15} />
+                                  </button>
+                                  <span className="count-circle">{idx + 1}</span>
+                                  {isLifted && <span className={styles.moveHint}>Drag up or down</span>}
+                                  <div style={{ minWidth: '190px' }}>
+                                    <SelectField
+                                      ariaLabel={`Question ${idx + 1} type`}
+                                      value={q.type}
+                                      onValueChange={(val) =>
+                                        updateQuestion(q.id, {
+                                          type: val as BuilderQuestionType,
+                                          // A choice question needs at least two options to start from.
+                                          ...(val === 'multiple_choice' && q.choices_en.length < 2 && q.choices_fi.length < 2
+                                            ? { choices_en: ['Option 1', 'Option 2'], choices_fi: ['Vaihtoehto 1', 'Vaihtoehto 2'] }
+                                            : {}),
+                                        })
+                                      }
+                                      options={[
+                                        { value: 'slider', label: 'Slider (0–100)' },
+                                        { value: 'likert', label: 'Likert Scale' },
+                                        { value: 'multiple_choice', label: 'Multiple Choice' },
+                                        { value: 'number', label: 'Numeric Input' },
+                                        { value: 'rating', label: 'Quick 1–5 Rating' },
+                                        { value: 'open_text', label: 'Open Text' },
+                                        { value: 'instruction', label: 'Info text (no answer)' },
+                                      ]}
+                                    />
+                                  </div>
 
-                        {q.type !== 'instruction' && (
-                          <label className={styles.inlineToggle}>
-                            <input
-                              type="checkbox"
-                              checked={!q.is_optional}
-                              onChange={(e) =>
-                                updateQuestion(q.id, { is_optional: !e.target.checked })
-                              }
-                            />
-                            <span>Required</span>
-                          </label>
-                        )}
-                      </div>
+                                  {q.type !== 'instruction' && (
+                                    <div className={styles.inlineToggle}>
+                                      <Switch
+                                        ariaLabel={`Question ${idx + 1} required`}
+                                        checked={!q.is_optional}
+                                        onCheckedChange={(checked) =>
+                                          updateQuestion(q.id, { is_optional: !checked })
+                                        }
+                                      />
+                                      <span>Required</span>
+                                    </div>
+                                  )}
+                                </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                        <button
-                          type="button"
-                          className={styles.miniIconBtn}
-                          onClick={() => moveQuestion(idx, -1)}
-                          disabled={idx === 0}
-                          title="Move up"
-                          aria-label="Move question up"
-                        >
-                          <ArrowUp size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.miniIconBtn}
-                          onClick={() => moveQuestion(idx, 1)}
-                          disabled={idx === questions.length - 1}
-                          title="Move down"
-                          aria-label="Move question down"
-                        >
-                          <ArrowDown size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.miniIconBtn}
-                          onClick={() => duplicateQuestion(idx)}
-                          title="Duplicate question"
-                          aria-label="Duplicate question"
-                        >
-                          <Copy size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.miniIconBtn} ${styles.dangerIcon}`}
-                          onClick={() => removeQuestion(q.id)}
-                          title="Delete question"
-                          aria-label="Delete question"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                                  <button
+                                    type="button"
+                                    className={styles.miniIconBtn}
+                                    onClick={() => moveQuestion(idx, -1)}
+                                    onPointerDown={holdPointerDown}
+                                    disabled={idx === 0}
+                                    title="Click to move up, or hold and drag"
+                                    aria-label="Move question up"
+                                  >
+                                    <ArrowUp size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.miniIconBtn}
+                                    onClick={() => moveQuestion(idx, 1)}
+                                    onPointerDown={holdPointerDown}
+                                    disabled={idx === questions.length - 1}
+                                    title="Click to move down, or hold and drag"
+                                    aria-label="Move question down"
+                                  >
+                                    <ArrowDown size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.miniIconBtn}
+                                    onClick={() => duplicateQuestion(idx)}
+                                    title="Duplicate question"
+                                    aria-label="Duplicate question"
+                                  >
+                                    <Copy size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`${styles.miniIconBtn} ${styles.dangerIcon}`}
+                                    onClick={() => removeQuestion(q.id)}
+                                    title="Delete question"
+                                    aria-label="Delete question"
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              </div>
 
                     {/* Question Prompt */}
-                    <input
-                      className="ema-input"
-                      style={{ background: 'var(--surface)' }}
-                      placeholder={
-                        lang === 'fi'
-                          ? 'Kirjoita kysymys suomeksi...'
-                          : 'Enter question prompt...'
-                      }
-                      value={lang === 'en' ? q.text_en : q.text_fi}
-                      onChange={(e) =>
-                        lang === 'en'
-                          ? updateQuestion(q.id, { text_en: e.target.value })
-                          : updateQuestion(q.id, { text_fi: e.target.value })
-                      }
+                    <LangInput
+                      q={q}
+                      field="text"
+                      lang={lang}
+                      onPatch={patch(q.id)}
+                      aria-label={`Question ${idx + 1} text (${lang.toUpperCase()})`}
+                      placeholder={lang === 'fi' ? 'Kirjoita kysymys suomeksi...' : 'Enter the question...'}
                     />
 
                     {/* Type-Specific Settings */}
                     {q.type === 'slider' && (
                       <div className={styles.row4}>
                         <div className={styles.field}>
-                          <label>Min</label>
-                          <input
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.min === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.min}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                min: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-min-${q.id}`}>Min</label>
+                          <NumInput q={q} field="min" id={`surveycomposer-min-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label>Max</label>
-                          <input
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.max === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.max}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                max: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-max-${q.id}`}>Max</label>
+                          <NumInput q={q} field="max" id={`surveycomposer-max-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label>Left Anchor ({lang.toUpperCase()})</label>
-                          <input
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'esim. Ei lainkaan' : 'e.g. Not at all'}
-                            value={lang === 'en' ? q.minLabel_en : q.minLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { minLabel_en: e.target.value })
-                                : updateQuestion(q.id, { minLabel_fi: e.target.value })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-left-${q.id}`}>Left Anchor ({lang.toUpperCase()})</label>
+                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-left-${q.id}`} placeholder={lang === 'fi' ? 'esim. Ei lainkaan' : 'e.g. Not at all'} />
                         </div>
                         <div className={styles.field}>
-                          <label>Right Anchor ({lang.toUpperCase()})</label>
-                          <input
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'esim. Erittäin paljon' : 'e.g. Extremely'}
-                            value={lang === 'en' ? q.maxLabel_en : q.maxLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { maxLabel_en: e.target.value })
-                                : updateQuestion(q.id, { maxLabel_fi: e.target.value })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-right-${q.id}`}>Right Anchor ({lang.toUpperCase()})</label>
+                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-right-${q.id}`} placeholder={lang === 'fi' ? 'esim. Erittäin paljon' : 'e.g. Extremely'} />
                         </div>
                       </div>
                     )}
@@ -1233,46 +1062,27 @@ export default function SurveyComposer({
                     {(q.type === 'likert' || q.type === 'rating') && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label>Points</label>
-                          <select
-                            className="ema-select"
-                            style={{ backgroundColor: 'var(--surface)' }}
-                            value={q.scale}
-                            onChange={(e) => updateQuestion(q.id, { scale: Number(e.target.value) })}
-                          >
-                            <option value={5}>1 – 5 Scale</option>
-                            <option value={7}>1 – 7 Scale</option>
-                            <option value={4}>1 – 4 Scale</option>
-                            <option value={10}>1 – 10 Scale</option>
-                          </select>
-                        </div>
-                        <div className={styles.field}>
-                          <label>Low Label ({lang.toUpperCase()})</label>
-                          <input
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'Täysin eri mieltä' : 'Strongly disagree'}
-                            value={lang === 'en' ? q.minLabel_en : q.minLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { minLabel_en: e.target.value })
-                                : updateQuestion(q.id, { minLabel_fi: e.target.value })
-                            }
+                          <label htmlFor={`surveycomposer-points-${q.id}`}>Points</label>
+                          <SelectField
+                            id={`surveycomposer-points-${q.id}`}
+                            ariaLabel="Scale points"
+                            value={String(q.scale)}
+                            onValueChange={(val) => updateQuestion(q.id, { scale: Number(val) })}
+                            options={[
+                              { value: '5', label: '1 – 5 Scale' },
+                              { value: '7', label: '1 – 7 Scale' },
+                              { value: '4', label: '1 – 4 Scale' },
+                              { value: '10', label: '1 – 10 Scale' },
+                            ]}
                           />
                         </div>
                         <div className={styles.field}>
-                          <label>High Label ({lang.toUpperCase()})</label>
-                          <input
-                            className="ema-input"
-                            style={{ background: 'var(--surface)' }}
-                            placeholder={lang === 'fi' ? 'Täysin samaa mieltä' : 'Strongly agree'}
-                            value={lang === 'en' ? q.maxLabel_en : q.maxLabel_fi}
-                            onChange={(e) =>
-                              lang === 'en'
-                                ? updateQuestion(q.id, { maxLabel_en: e.target.value })
-                                : updateQuestion(q.id, { maxLabel_fi: e.target.value })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-low-${q.id}`}>Low Label ({lang.toUpperCase()})</label>
+                          <LangInput q={q} field="minLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-low-${q.id}`} placeholder={lang === 'fi' ? 'Täysin eri mieltä' : 'Strongly disagree'} />
+                        </div>
+                        <div className={styles.field}>
+                          <label htmlFor={`surveycomposer-high-${q.id}`}>High Label ({lang.toUpperCase()})</label>
+                          <LangInput q={q} field="maxLabel" lang={lang} onPatch={patch(q.id)} id={`surveycomposer-high-${q.id}`} placeholder={lang === 'fi' ? 'Täysin samaa mieltä' : 'Strongly agree'} />
                         </div>
                       </div>
                     )}
@@ -1280,42 +1090,17 @@ export default function SurveyComposer({
                     {q.type === 'number' && (
                       <div className={styles.row3}>
                         <div className={styles.field}>
-                          <label>Min</label>
-                          <input
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.min === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.min}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                min: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-min-2-${q.id}`}>Min</label>
+                          <NumInput q={q} field="min" id={`surveycomposer-min-2-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label>Max</label>
-                          <input
-                            type="number"
-                            className="ema-input"
-                            style={{
-                              background: 'var(--surface)',
-                              borderColor: q.max === '' ? 'var(--danger)' : undefined,
-                            }}
-                            value={q.max}
-                            onChange={(e) =>
-                              updateQuestion(q.id, {
-                                max: e.target.value === '' ? '' : Number(e.target.value),
-                              })
-                            }
-                          />
+                          <label htmlFor={`surveycomposer-max-2-${q.id}`}>Max</label>
+                          <NumInput q={q} field="max" id={`surveycomposer-max-2-${q.id}`} onPatch={patch(q.id)} />
                         </div>
                         <div className={styles.field}>
-                          <label>Unit (optional)</label>
+                          <label htmlFor={`surveycomposer-unit-optional-${q.id}`}>Unit (optional)</label>
                           <input
+                            id={`surveycomposer-unit-optional-${q.id}`}
                             className="ema-input"
                             style={{ background: 'var(--surface)' }}
                             placeholder="e.g. h, min, steps"
@@ -1349,6 +1134,7 @@ export default function SurveyComposer({
                             <input
                               className="ema-input"
                               style={{ background: 'var(--surface)', padding: 'var(--space-2) var(--space-3)' }}
+                              aria-label={`Option ${cIdx + 1}`}
                               placeholder={`Option ${cIdx + 1}`}
                               value={choice}
                               onChange={(e) => {
@@ -1391,7 +1177,7 @@ export default function SurveyComposer({
                             );
                           }}
                         >
-                          <Plus size={13} /> Add Option
+                          <Plus size={13} />{' '}Add Option
                         </button>
                       </div>
                     )}
@@ -1412,46 +1198,48 @@ export default function SurveyComposer({
                             }
                           />
                           <GitBranch size={13} />
-                          <span>Conditional visibility (Show if...)</span>
+                          <span>Show only if…</span>
                         </label>
 
                         {q.show_if && (
                           <div className={styles.branchControls}>
                             <span>Question</span>
-                            <select
-                              className="ema-select"
-                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
-                              value={q.show_if.question_order}
-                              onChange={(e) =>
-                                updateQuestion(q.id, {
-                                  show_if: { ...q.show_if!, question_order: Number(e.target.value) },
-                                })
-                              }
-                            >
-                              {questions.slice(0, idx).map((prevQ, pIdx) => (
-                                <option key={prevQ.id} value={pIdx}>
-                                  #{pIdx + 1} {(prevQ.text_en || prevQ.text_fi || 'Untitled').slice(0, 26)}
-                                </option>
-                              ))}
-                            </select>
-                            <select
-                              className="ema-select"
-                              style={{ width: 'auto', paddingBlock: 'var(--space-1)', paddingInlineStart: 'var(--space-2)', fontSize: 'var(--text-sm)', backgroundColor: 'var(--surface)' }}
-                              value={q.show_if.operator}
-                              onChange={(e) =>
-                                updateQuestion(q.id, {
-                                  show_if: { ...q.show_if!, operator: e.target.value as ShowIfRule['operator'] },
-                                })
-                              }
-                            >
-                              <option value="eq">equals (=)</option>
-                              <option value="neq">not equal (≠)</option>
-                              <option value="gte">at least (≥)</option>
-                              <option value="lte">at most (≤)</option>
-                            </select>
+                            <div style={{ minWidth: '190px' }}>
+                              <SelectField
+                                ariaLabel="Based on question"
+                                value={String(q.show_if.question_order)}
+                                onValueChange={(val) =>
+                                  updateQuestion(q.id, {
+                                    show_if: { ...q.show_if!, question_order: Number(val) },
+                                  })
+                                }
+                                options={questions.slice(0, idx).map((prevQ, pIdx) => ({
+                                  value: String(pIdx),
+                                  label: `#${pIdx + 1} ${(prevQ.text_en || prevQ.text_fi || 'Untitled').slice(0, 26)}`,
+                                }))}
+                              />
+                            </div>
+                            <div style={{ minWidth: '150px' }}>
+                              <SelectField
+                                ariaLabel="Rule"
+                                value={q.show_if.operator}
+                                onValueChange={(val) =>
+                                  updateQuestion(q.id, {
+                                    show_if: { ...q.show_if!, operator: val as ShowIfRule['operator'] },
+                                  })
+                                }
+                                options={[
+                                  { value: 'eq', label: 'equals (=)' },
+                                  { value: 'neq', label: 'not equal (≠)' },
+                                  { value: 'gte', label: 'at least (≥)' },
+                                  { value: 'lte', label: 'at most (≤)' },
+                                ]}
+                              />
+                            </div>
                             <input
                               className="ema-input"
                               style={{ width: '110px', padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-sm)', background: 'var(--surface)' }}
+                              aria-label="Condition value"
                               placeholder="value"
                               value={q.show_if.value}
                               onChange={(e) => {
@@ -1469,16 +1257,21 @@ export default function SurveyComposer({
                         )}
                       </div>
                     )}
+                            </>
+                          )}
+                        </SortableQuestionWrapper>
+                      ))}
+                    </AnimatePresence>
                   </div>
-                ))}
-              </div>
+                </SortableContext>
+              </DndContext>
             )}
           </section>
         </div>
 
         {/* Right Column: Live Interactive Mobile Phone Preview */}
         <aside className={styles.previewCol} aria-label="Live mobile preview">
-          <div className={styles.phoneFrame}>
+          <div className={styles.phoneFrame} data-theme={previewTheme}>
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
@@ -1487,13 +1280,24 @@ export default function SurveyComposer({
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <SegmentedControl
+                  ariaLabel="Preview phone theme"
+                  variant="pill"
+                  size="sm"
+                  value={previewTheme}
+                  onChange={setPreviewTheme}
+                  options={[
+                    { value: 'light', label: 'Light' },
+                    { value: 'dark', label: 'Dark' },
+                  ]}
+                />
                 {existingSurveyId && (
                   <button
                     type="button"
                     onClick={handleTestOnMe}
                     style={{
-                      background: 'var(--accent-sage-deep)',
-                      color: 'var(--primitive-white)',
+                      background: 'var(--primary)',
+                      color: 'var(--primary-foreground)',
                       border: 'none',
                       borderRadius: 'var(--radius-full)',
                       padding: 'var(--space-1) var(--space-2)',
@@ -1502,7 +1306,7 @@ export default function SurveyComposer({
                       cursor: 'pointer',
                     }}
                   >
-                    Test on me
+                    Send me a test
                   </button>
                 )}
                 {Object.keys(previewAnswers).length > 0 && (
@@ -1524,7 +1328,8 @@ export default function SurveyComposer({
               </div>
             </div>
 
-            <div className={styles.phoneCanvas}>
+            <div className={`${styles.phoneCanvas}`}>
+              <div className={styles.dynamicIsland} aria-hidden="true" />
               <div className={styles.phoneSurveyTitle}>
                 {(lang === 'fi' ? titleFi || titleEn : titleEn || titleFi) || 'Untitled Survey'}
               </div>
@@ -1535,7 +1340,7 @@ export default function SurveyComposer({
               )}
 
               {visiblePreviewQuestions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-2)', color: 'var(--primitive-ink-muted)', fontSize: 'var(--text-sm)' }}>
+                <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-2)', color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)' }}>
                   Questions will appear here as you add them.
                 </div>
               ) : (
@@ -1558,22 +1363,23 @@ export default function SurveyComposer({
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--primitive-sage-700)', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent-sage-deep)', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--primitive-sage-700)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--primitive-obsidian)', marginBottom: 'var(--space-3)' }}>
+                      <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--foreground)', marginBottom: 'var(--space-3)' }}>
                         {resolvePreviewPiping(prompt, questions, previewAnswers)}
                       </div>
 
                       {q.type === 'slider' && (
                         <div>
                           <input
+                            aria-label={prompt}
                             type="range"
                             min={q.min === '' ? 0 : q.min}
                             max={q.max === '' ? 100 : q.max}
@@ -1581,11 +1387,11 @@ export default function SurveyComposer({
                             onChange={(e) =>
                               setPreviewAnswers((p) => ({ ...p, [q.id]: Number(e.target.value) }))
                             }
-                            style={{ width: '100%', accentColor: 'var(--primitive-sage-500)' }}
+                            style={{ width: '100%', accentColor: 'var(--accent-sage)' }}
                           />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--primitive-ink-muted)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
                             <span>{minLbl || q.min}</span>
-                            <strong style={{ color: 'var(--primitive-obsidian)' }}>{val ?? '—'}</strong>
+                            <strong style={{ color: 'var(--foreground)' }}>{val ?? '—'}</strong>
                             <span>{maxLbl || q.max}</span>
                           </div>
                         </div>
@@ -1603,9 +1409,9 @@ export default function SurveyComposer({
                                   flex: 1,
                                   padding: 'var(--space-2) 0',
                                   borderRadius: '10px',
-                                  border: '1px solid var(--primitive-line)',
-                                  background: val === n ? 'var(--primitive-obsidian)' : 'var(--primitive-mist)',
-                                  color: val === n ? 'var(--primitive-white)' : 'var(--primitive-obsidian)',
+                                  border: '1px solid var(--surface-border)',
+                                  background: val === n ? 'var(--primary)' : 'var(--surface-muted)',
+                                  color: val === n ? 'var(--primary-foreground)' : 'var(--foreground)',
                                   fontWeight: 700,
                                   fontSize: 'var(--text-sm)',
                                   cursor: 'pointer',
@@ -1616,7 +1422,7 @@ export default function SurveyComposer({
                             ))}
                           </div>
                           {(minLbl || maxLbl) && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--primitive-ink-muted)', marginTop: 'var(--space-1)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', marginTop: 'var(--space-1)' }}>
                               <span>{minLbl}</span>
                               <span>{maxLbl}</span>
                             </div>
@@ -1627,6 +1433,7 @@ export default function SurveyComposer({
                       {q.type === 'number' && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                           <input
+                            aria-label={prompt}
                             type="number"
                             min={q.min}
                             max={q.max}
@@ -1639,13 +1446,14 @@ export default function SurveyComposer({
                               flex: 1,
                               padding: 'var(--space-2) var(--space-3)',
                               borderRadius: '10px',
-                              border: '1px solid var(--primitive-line)',
-                              background: 'var(--primitive-mist)',
+                              border: '1px solid var(--surface-border)',
+                              background: 'var(--surface-muted)',
+                              color: 'var(--foreground)',
                               fontSize: 'var(--text-sm)',
                             }}
                           />
                           {q.unit && (
-                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--primitive-sage-700)' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent-sage-deep)' }}>
                               {q.unit}
                             </span>
                           )}
@@ -1672,9 +1480,9 @@ export default function SurveyComposer({
                                   textAlign: 'left',
                                   padding: 'var(--space-2) var(--space-3)',
                                   borderRadius: '10px',
-                                  border: '1px solid var(--primitive-line)',
-                                  background: selected ? 'var(--primitive-obsidian)' : 'var(--primitive-mist)',
-                                  color: selected ? 'var(--primitive-white)' : 'var(--primitive-obsidian)',
+                                  border: '1px solid var(--surface-border)',
+                                  background: selected ? 'var(--primary)' : 'var(--surface-muted)',
+                                  color: selected ? 'var(--primary-foreground)' : 'var(--foreground)',
                                   fontSize: 'var(--text-sm)',
                                   fontWeight: 500,
                                   cursor: 'pointer',
@@ -1689,6 +1497,7 @@ export default function SurveyComposer({
 
                       {q.type === 'open_text' && (
                         <textarea
+                          aria-label={prompt}
                           rows={2}
                           placeholder={lang === 'fi' ? 'Kirjoita vastaus...' : 'Type response...'}
                           value={val ?? ''}
@@ -1699,8 +1508,9 @@ export default function SurveyComposer({
                             width: '100%',
                             padding: 'var(--space-2) var(--space-3)',
                             borderRadius: '10px',
-                            border: '1px solid var(--primitive-line)',
-                            background: 'var(--primitive-mist)',
+                            border: '1px solid var(--surface-border)',
+                            background: 'var(--surface-muted)',
+                            color: 'var(--foreground)',
                             fontSize: 'var(--text-sm)',
                             fontFamily: 'inherit',
                           }}
@@ -1715,11 +1525,20 @@ export default function SurveyComposer({
         </aside>
       </div>
 
+      <PublishBar
+        isRevision={mode === 'edit'}
+        manualStudy={activeStudy?.id === studyId && activeStudy?.schedule_mode === 'manual'}
+        hasTitle={Boolean(titleEn.trim() || titleFi.trim())}
+        questionCount={questions.length}
+        saving={saving}
+        onPublish={handlePublish}
+      />
+
       {/* Starter Templates Modal */}
       <Modal
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
-        title="Universal EMA Starter Templates"
+        title="Survey templates"
         subtitle="Load a ready-to-customize bilingual questionnaire in one click."
         maxWidth="640px"
       >
@@ -1749,11 +1568,23 @@ export default function SurveyComposer({
                 {lang === 'fi' ? tpl.desc_fi : tpl.desc_en}
               </div>
               <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
-                Use template ({tpl.questions.length} items) →
+                Use template ({tpl.questions.length}{' '}items) →
               </span>
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="btn"
+          style={{ marginTop: 'var(--space-4)' }}
+          onClick={() => {
+            setTemplatesOpen(false);
+            setJsonOpen(true);
+          }}
+        >
+          <FileJson size={16} />
+          <span>Import from JSON</span>
+        </button>
       </Modal>
 
       {/* JSON Import Modal */}
@@ -1766,6 +1597,7 @@ export default function SurveyComposer({
       >
         <textarea
           className="ema-textarea"
+          aria-label="Survey specification JSON"
           style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)', minHeight: '220px', marginBottom: 'var(--space-4)' }}
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}

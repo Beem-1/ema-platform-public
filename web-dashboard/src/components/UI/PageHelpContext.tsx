@@ -11,7 +11,7 @@ export interface ActivePageGuide {
   tip?: string;
 }
 
-export interface LaunchpadStep {
+interface LaunchpadStep {
   step: string;
   title: string;
   desc: string;

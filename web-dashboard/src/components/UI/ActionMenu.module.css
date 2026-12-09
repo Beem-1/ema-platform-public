@@ -1,0 +1,103 @@
+.positioner {
+  z-index: 95;
+  outline: none;
+}
+
+.popup {
+  min-width: 210px;
+  padding: var(--space-1);
+  background: var(--popover-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: var(--transform-origin);
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+  transition:
+    transform var(--duration-popover-enter) var(--ease-out),
+    opacity var(--duration-popover-enter) var(--ease-out),
+    filter var(--duration-popover-enter) var(--ease-out);
+}
+
+.popup[data-starting-style] {
+  opacity: 0;
+  transform: scale(0.96);
+  filter: blur(4px);
+}
+
+.popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+  filter: blur(4px);
+  transition-duration: var(--duration-popover-exit);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 34px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-md) - 4px);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.item[data-highlighted] {
+  background: var(--accent-sage-subtle);
+  color: var(--accent-sage-deep);
+}
+
+.itemActive {
+  font-weight: 600;
+  background: var(--surface-muted);
+}
+
+.itemDanger {
+  color: var(--danger);
+}
+
+.itemDanger[data-highlighted] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .item {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .popup {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    transition: opacity 140ms ease;
+  }
+
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    transform: none;
+  }
+}

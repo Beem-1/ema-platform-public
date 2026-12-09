@@ -1,0 +1,146 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* Holds the place while the study's progress loads, so the page does not jump. */
+.loading {
+  min-height: 8.5rem;
+}
+
+.loadingShort {
+  min-height: 4.5rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground-muted);
+  text-decoration: none;
+  transition: transform var(--duration-press-out) var(--ease-out);
+}
+
+.step:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-press-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .step:hover {
+    background: var(--surface-muted);
+  }
+}
+
+.step[aria-current='step'] {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--surface-border-strong);
+  border-radius: var(--radius-full);
+  font-weight: 700;
+}
+
+.step[aria-current='step'] .mark {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.step .mark.done {
+  background: var(--success-bg);
+  border-color: transparent;
+  color: var(--success);
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--surface-border);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--foreground-muted);
+}
+
+.text strong {
+  font-size: var(--text-base);
+  color: var(--foreground);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Long button labels wrap instead of widening a phone screen. */
+.next :global(.btn) {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Phones: the number sits above its name so four steps fit one row. */
+@media (max-width: 560px) {
+  .card {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  /* Columns as wide as their words, so "Participants" stays whole. */
+  .steps {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: var(--space-1);
+  }
+
+  .step {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+}

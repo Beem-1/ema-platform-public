@@ -43,11 +43,39 @@ for (const [k, px] of Object.entries(src.space)) light.push(`  --space-${k}: ${p
 light.push('');
 for (const [k, v] of Object.entries(src.fontSize.web)) light.push(`  --text-${k}: ${v};`);
 light.push('');
+for (const [k, v] of Object.entries(src.tracking ?? {})) light.push(`  --tracking-${k}: ${v};`);
+for (const [k, v] of Object.entries(src.leading ?? {})) light.push(`  --leading-${k}: ${v};`);
+light.push('');
 for (const [i, v] of src.chart.entries()) light.push(`  --chart-${i + 1}: ${v};`);
 light.push('');
+if (src.motion) {
+  const m = src.motion;
+  if (m.easeOut) light.push(`  --ease-out: cubic-bezier(${m.easeOut.join(', ')});`);
+  if (m.easeInOut) light.push(`  --ease-in-out: cubic-bezier(${m.easeInOut.join(', ')});`);
+  if (m.easeSheet) light.push(`  --ease-drawer: cubic-bezier(${m.easeSheet.join(', ')});`);
+  const durMap = {
+    pressInMs: 'duration-press-in',
+    pressOutMs: 'duration-press-out',
+    dockSlideMs: 'duration-dock',
+    segmentSlideMs: 'duration-segment',
+    popoverEnterMs: 'duration-popover-enter',
+    popoverExitMs: 'duration-popover-exit',
+    modalEnterMs: 'duration-modal-enter',
+    modalExitMs: 'duration-modal-exit',
+    drawerMs: 'duration-drawer',
+    toastEnterMs: 'duration-toast-enter',
+    toastExitMs: 'duration-toast-exit',
+  };
+  for (const [key, cssName] of Object.entries(durMap)) {
+    if (typeof m[key] === 'number') light.push(`  --${cssName}: ${m[key]}ms;`);
+  }
+  light.push('');
+}
 for (const [k, v] of Object.entries(src.gradient)) light.push(`  --gradient-${k}: ${v.replace(/\{([a-z0-9-]+)\}/g, 'var(--primitive-$1)')};`);
 light.push('');
 dark.push('');
+for (const [i, v] of (src.chartDark ?? []).entries()) dark.push(`  --chart-${i + 1}: ${v};`);
+if (src.chartDark?.length) dark.push('');
 for (const [k, v] of Object.entries(src.shadow)) {
   const name = k === 'default' ? 'shadow' : `shadow-${k}`;
   light.push(`  --${name}: ${v.light};`);
