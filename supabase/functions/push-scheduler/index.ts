@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { statusAfterFailedDelivery } from "./retry.ts";
+import { isAllowedPushSubscription, isAllowedPushToken } from "./pushTargets.ts";
 
 // Configure Supabase Client
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -67,21 +68,18 @@ if (webPushReady) {
   console.error("push-scheduler: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY or VAPID_SUBJECT not set; web push disabled");
 }
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+// Only the scheduled job calls this endpoint, never a browser: no CORS headers.
+const jsonHeaders = { "Content-Type": "application/json" };
 
+// The same words for every survey: a notification shows on the lock screen,
+// and a survey's name (e.g. about depression) would tell anyone nearby what
+// the study is about.
 const translations: Record<string, { title: string; body: string }> = {
-  en: { title: "New Survey Available", body: "You have a new survey: {title}. Tap here to complete it." },
-  fi: { title: "Uusi kysely saatavilla", body: "Sinulla on uusi kysely: {title}. Avaa se tästä." },
+  en: { title: "New survey", body: "You have a new survey to answer. Tap to open it." },
+  fi: { title: "Uusi kysely", body: "Sinulla on uusi kysely vastattavana. Avaa se napauttamalla." },
 };
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
   try {
     // Verify caller presented an authorized private secret (never public anon keys).
     const bearer = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
@@ -93,7 +91,7 @@ serve(async (req) => {
       console.warn(`push-scheduler: refused unauthorized call (${allowed.length} secret(s) configured)`);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: jsonHeaders,
       });
     }
 
@@ -113,7 +111,7 @@ serve(async (req) => {
     const { data: schedules, error } = await supabase
       .from("schedules")
       .select(
-        "id, survey_id, participant_id, recurrence, recurrence_end, trigger_time, window_start, window_end, expiry_minutes, expires_at, surveys(title, translations), participants!inner(status, push_token, web_push_subscription, language)"
+        "id, survey_id, participant_id, recurrence, recurrence_end, trigger_time, window_start, window_end, expiry_minutes, expires_at, participants!inner(status, push_token, web_push_subscription, language)"
       )
       .eq("status", "pending")
       .eq("participants.status", "active")
@@ -124,7 +122,7 @@ serve(async (req) => {
     if (!schedules || schedules.length === 0) {
       return new Response(JSON.stringify({ message: "No pending notifications." }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: jsonHeaders,
       });
     }
 
@@ -225,21 +223,16 @@ serve(async (req) => {
           web_push_subscription?: unknown;
           language?: string | null;
         };
-        const survey = schedule.surveys as unknown as {
-          title?: string;
-          translations?: Record<string, { title?: string }>;
-        };
         const lang = participant?.language || "en";
-        const surveyTitle = survey?.translations?.[lang]?.title || survey?.title || "Survey";
         const t = translations[lang] || translations["en"];
 
         const pushTitle = t.title;
-        const pushBody = t.body.replace("{title}", surveyTitle);
+        const pushBody = t.body;
 
         let success = false;
 
         // 2.3 Try Expo Push (native app)
-        if (participant?.push_token) {
+        if (participant?.push_token && isAllowedPushToken(participant.push_token)) {
           try {
             const res = await fetch("https://exp.host/--/api/v2/push/send", {
               method: "POST",
@@ -276,7 +269,7 @@ serve(async (req) => {
         }
 
         // 2.4 Try Web Push (PWA)
-        if (!success && webPushReady && participant?.web_push_subscription) {
+        if (!success && webPushReady && isAllowedPushSubscription(participant?.web_push_subscription)) {
           try {
             const payload = JSON.stringify({
               title: pushTitle,
@@ -351,16 +344,16 @@ serve(async (req) => {
         expired: expiredPendingIds.length,
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: jsonHeaders,
         status: 200,
       }
     );
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
+    // Details go to the function's log, not to the caller.
     console.error("Critical error in push-scheduler:", error);
-    return new Response(JSON.stringify({ error: message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: jsonHeaders,
     });
   }
 });
