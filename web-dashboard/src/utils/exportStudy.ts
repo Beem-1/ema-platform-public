@@ -1,5 +1,6 @@
 import { supabase } from '@/utils/supabase';
 import { answeredAt, daysBetweenDates, localDate } from './studyTime';
+import { csvCell } from './csv';
 
 // Universal EMA Study Data Export:
 // 1. answers.csv — long-format answers with study_day (from enrollment, in the participant's local
@@ -95,16 +96,6 @@ interface Response {
     edit_count?: number;
   } | null;
   created_at: string;
-}
-
-function csvCell(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  let s = typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v);
-  // Mitigate spreadsheet formula injection (=, +, -, @, tab, CR) while preserving pure numeric values
-  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) {
-    s = `'${s}`;
-  }
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export function toCsv(header: string[], rows: Row[]): string {
