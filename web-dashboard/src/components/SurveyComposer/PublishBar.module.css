@@ -1,0 +1,42 @@
+.publishBar {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  box-shadow: var(--shadow-floating);
+}
+
+.publishText {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.publishText span {
+  color: var(--foreground-muted);
+}
+
+/* Keeps a focused field from scrolling in underneath the bar. */
+:global(html):has(.publishBar) {
+  scroll-padding-bottom: 9rem;
+}
+
+/* Toasts rise above the bar so they never cover the publish button. */
+:global(body):has(.publishBar) :global([data-sonner-toaster][data-y-position='bottom']) {
+  bottom: 7rem;
+}
+
+@media (max-width: 600px) {
+  :global(body):has(.publishBar) :global([data-sonner-toaster][data-y-position='bottom']) {
+    bottom: 11rem;
+  }
+}
