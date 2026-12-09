@@ -5,13 +5,16 @@
 begin;
 
 -- People --------------------------------------------------------------------------
+insert into auth.users (id, email, email_confirmed_at) values
+  ('a0000000-0000-0000-0000-00000000000a', 'owner@example.org', now()),
+  ('b0000000-0000-0000-0000-00000000000b', 'other-lab@example.org', now());
 insert into auth.users (id, email) values
-  ('a0000000-0000-0000-0000-00000000000a', 'owner@example.org'),
-  ('b0000000-0000-0000-0000-00000000000b', 'other-lab@example.org'),
-  ('c0000000-0000-0000-0000-00000000000c', 'newcomer@example.org');
+  ('c0000000-0000-0000-0000-00000000000c', 'newcomer@example.org');  -- never confirmed the email
 insert into auth.users (id, is_anonymous) values
   ('d0000000-0000-0000-0000-00000000000d', true),   -- participant
-  ('e0000000-0000-0000-0000-00000000000e', true);   -- stranger
+  ('e0000000-0000-0000-0000-00000000000e', true),   -- stranger
+  ('90000000-0000-0000-0000-000000000009', true),   -- guesses codes
+  ('91000000-0000-0000-0000-000000000091', true);   -- moves to a new phone
 insert into public.researchers (user_id) values
   ('a0000000-0000-0000-0000-00000000000a'),
   ('b0000000-0000-0000-0000-00000000000b');
@@ -28,6 +31,33 @@ begin
   raise notice 'ok: %', what;
 end $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
+
+-- Function privileges: the API roles can run only the functions the apps call -------------
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and has_function_privilege('anon', p.oid, 'execute')
+    and p.proname <> all (array[
+      'study_join_info', 'is_researcher', 'my_study_ids', 'my_owned_study_ids',
+      'my_study_participant_ids', 'my_study_survey_ids', 'my_participant_study_ids',
+      'my_participant_survey_ids', 'is_participant_researcher'])
+), 'before sign-in only the join check and the policy helpers can be run');
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.proname <> all (array[
+      'study_join_info', 'is_researcher', 'my_study_ids', 'my_owned_study_ids',
+      'my_study_participant_ids', 'my_study_survey_ids', 'my_participant_study_ids',
+      'my_participant_survey_ids', 'is_participant_researcher',
+      'survey_has_responses', 'question_has_responses', 'participant_has_responses',
+      'register_anonymous_participant', 'link_anonymous_participant', 'set_web_push_subscription',
+      'schedule_pre_intervention', 'schedule_post_intervention', 'schedule_from_enrollment',
+      'create_study', 'study_team', 'add_study_member', 'log_audit_event',
+      'erase_participant', 'close_study', 'reopen_study'])
+), 'signed-in users can run only the functions the apps call');
 
 -- Another lab creates its own study --------------------------------------------------------
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
@@ -76,6 +106,8 @@ select pg_temp.check((select count(*) from public.surveys) = 3, 'a participant s
 select pg_temp.check((select count(*) from public.questions) = 9, 'a participant sees their study''s questions');
 select set_config('t.pid', (select id::text from public.participants), true);
 select set_config('t.code', (select access_code from public.participants), true);
+select pg_temp.check(current_setting('t.code') ~ '^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$',
+  'a participant code is ten unambiguous characters in two groups');
 select public.schedule_from_enrollment(current_setting('t.pid')::uuid);
 select pg_temp.check((select count(*) from public.schedules where status = 'pending') = 2,
   'the enrollment protocol is scheduled (morning log and one random check-in)');
@@ -204,6 +236,13 @@ select pg_temp.check((select count(*) from d) = 0, 'studies cannot be deleted');
 select public.add_study_member('10000000-0000-0000-0000-000000000001', 'other-lab@example.org', 'collaborator');
 select pg_temp.check((select count(*) from public.study_team('10000000-0000-0000-0000-000000000001')) = 2, 'the owner adds a collaborator by email');
 do $$ begin
+  perform public.add_study_member('10000000-0000-0000-0000-000000000001', 'newcomer@example.org', 'collaborator');
+  raise exception 'FAILED: added an account whose email was never confirmed';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only accounts with a confirmed email join a team';
+end $$;
+do $$ begin
   update public.study_researchers set role = 'collaborator'
   where study_id = '10000000-0000-0000-0000-000000000001' and user_id = auth.uid();
   raise exception 'FAILED: the last owner was demoted';
@@ -211,6 +250,81 @@ exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a study keeps at least one owner';
 end $$;
+
+-- Chat: a researcher writes only as the researcher, and nobody edits a message
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text)
+  values (current_setting('t.pid')::uuid, 'participant', 'pretending to be the participant');
+  raise exception 'FAILED: a researcher wrote as a participant';
+exception when others then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a researcher cannot write as a participant';
+end $$;
+insert into public.chat_messages (participant_id, sender_type, text)
+values (current_setting('t.pid')::uuid, 'researcher', 'Hello');
+select pg_temp.check((select count(*) from public.chat_messages where sender_type = 'researcher') = 1, 'a researcher writes a message');
+update public.chat_messages set is_read = true where sender_type = 'researcher';
+select pg_temp.check((select is_read from public.chat_messages where sender_type = 'researcher'), 'a researcher marks messages read');
+do $$ begin
+  update public.chat_messages set text = 'edited' where sender_type = 'researcher';
+  raise exception 'FAILED: a chat message was edited';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: chat messages cannot be edited';
+end $$;
+
+-- A participant made through the API gets a server-made code
+with i as (
+  insert into public.participants (access_code, study_id)
+  values ('ABC123', '10000000-0000-0000-0000-000000000001') returning access_code
+) select set_config('t.new_code', (select access_code from i), true);
+select pg_temp.check(current_setting('t.new_code') ~ '^[A-HJKMNP-Z2-9]{5}-[A-HJKMNP-Z2-9]{5}$',
+  'a code made by a researcher''s client is replaced by the server''s');
+do $$ begin
+  insert into public.participants (study_id, auth_id)
+  values ('10000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-00000000000e');
+  raise exception 'FAILED: a participant was created with a chosen sign-in';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant''s sign-in is set only by the joining functions';
+end $$;
+delete from public.participants where access_code <> current_setting('t.code');
+reset role;
+
+-- Moving to a new phone with the code ---------------------------------------------------------
+select pg_temp.as_user('90000000-0000-0000-0000-000000000009');
+set local role authenticated;
+select pg_temp.check((public.link_anonymous_participant('AAAAA-BBBBB', '90000000-0000-0000-0000-000000000009')->>'error') = 'invalid_code',
+  'a wrong code returns invalid_code');
+select public.link_anonymous_participant('CCCCC-DDDDD', '90000000-0000-0000-0000-000000000009');
+select public.link_anonymous_participant('EEEEE-FFFFF', '90000000-0000-0000-0000-000000000009');
+select public.link_anonymous_participant('GGGGG-HHHHH', '90000000-0000-0000-0000-000000000009');
+select public.link_anonymous_participant('JJJJJ-KKKKK', '90000000-0000-0000-0000-000000000009');
+select pg_temp.check((public.link_anonymous_participant(current_setting('t.code'), '90000000-0000-0000-0000-000000000009')->>'error') = 'too_many_attempts',
+  'after five wrong codes even the right one waits');
+select pg_temp.check((select count(*) from public.participants) = 0, 'and nothing was moved');
+do $$ begin
+  perform public.link_anonymous_participant(current_setting('t.code'), 'e0000000-0000-0000-0000-00000000000e');
+  raise exception 'FAILED: linked someone else''s sign-in';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: the sign-in must be the caller''s own';
+end $$;
+reset role;
+
+select pg_temp.as_user('91000000-0000-0000-0000-000000000091');
+set local role authenticated;
+select pg_temp.check(
+  (public.link_anonymous_participant(replace(lower(current_setting('t.code')), '-', ''), '91000000-0000-0000-0000-000000000091')->>'participant_code') = current_setting('t.code'),
+  'a code typed without the hyphen and in lower case moves the participant');
+select pg_temp.check((select count(*) from public.participants) = 1, 'the new phone sees the participant');
+reset role;
+
+-- And back, so the later checks still run as the first participant
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+select pg_temp.check((public.link_anonymous_participant(current_setting('t.code'), 'd0000000-0000-0000-0000-00000000000d')->>'participant_id') is not null,
+  'a participant can move back');
 reset role;
 
 select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
