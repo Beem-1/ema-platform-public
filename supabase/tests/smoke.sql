@@ -137,6 +137,28 @@ insert into public.chat_messages (participant_id, sender_type, text)
 values (current_setting('t.pid')::uuid, 'participant', 'hello');
 select pg_temp.check((select count(*) from public.chat_messages) = 1, 'a participant sends their own message');
 
+-- Size limits
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text) values (current_setting('t.pid')::uuid, 'participant', '');
+  raise exception 'FAILED: an empty message was stored';
+exception when check_violation then
+  raise notice 'ok: an empty chat message is refused';
+end $$;
+do $$ begin
+  insert into public.chat_messages (participant_id, sender_type, text) values (current_setting('t.pid')::uuid, 'participant', repeat('x', 4001));
+  raise exception 'FAILED: a very long message was stored';
+exception when check_violation then
+  raise notice 'ok: a chat message is at most 4000 characters';
+end $$;
+do $$ begin
+  insert into public.responses (participant_id, survey_id, question_id, answer_value)
+  select current_setting('t.pid')::uuid, q.survey_id, q.id, to_jsonb(repeat('x', 20001))
+  from public.questions q where q.survey_id = '20000000-0000-0000-0000-000000000001' limit 1;
+  raise exception 'FAILED: a huge answer was stored';
+exception when check_violation then
+  raise notice 'ok: an answer has a size limit';
+end $$;
+
 do $$ begin
   update public.participants set study_id = '10000000-0000-0000-0000-0000000000ff';
   raise exception 'FAILED: a participant changed their study';
@@ -430,6 +452,39 @@ with d as (delete from public.surveys where id = '20000000-0000-0000-0000-000000
 select pg_temp.check((select count(*) from d) = 0, 'a survey with answers cannot be deleted');
 with d as (delete from public.studies returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'studies cannot be deleted');
+
+-- A study's dates and join code change only the way the functions intend
+do $$ begin
+  update public.studies set closed_at = now() where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: an owner closed a study with a plain update';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a study is closed only through close_study';
+end $$;
+do $$ begin
+  update public.studies set delete_data_after = current_date where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: an owner set the deletion date with a plain update';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: the deletion date is set only through close_study';
+end $$;
+do $$ begin
+  update public.studies set clinic_code = 'ab' where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: a too short join code was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a join code must be 5 to 40 letters, digits or hyphens';
+end $$;
+do $$ begin
+  update public.studies set clinic_code = current_setting('t.code') where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'FAILED: a join code equal to a participant code was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a join code cannot equal a participant code';
+end $$;
+update public.studies set clinic_code = ' example-2027x ' where id = '10000000-0000-0000-0000-000000000001';
+select pg_temp.check((select clinic_code from public.studies where id = '10000000-0000-0000-0000-000000000001') = 'EXAMPLE-2027X', 'a join code is stored in upper case');
+update public.studies set clinic_code = 'EXAMPLE-2027' where id = '10000000-0000-0000-0000-000000000001';
 select public.add_study_member('10000000-0000-0000-0000-000000000001', 'other-lab@example.org', 'collaborator');
 select pg_temp.check((select count(*) from public.study_team('10000000-0000-0000-0000-000000000001')) = 2, 'the owner adds a collaborator by email');
 do $$ begin
