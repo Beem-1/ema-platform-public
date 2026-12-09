@@ -284,6 +284,106 @@ exception when raise_exception then
   raise notice 'ok: a participant only marks prompts completed or missed';
 end $$;
 
+-- A prompt in the future with answers still to give, and a survey with nothing required
+reset role;
+insert into public.schedules (id, participant_id, survey_id, trigger_time, status, expires_at)
+values ('30000000-0000-0000-0000-0000000000a1', current_setting('t.pid')::uuid, '20000000-0000-0000-0000-000000000001',
+  now() + interval '1 day', 'pending', now() + interval '2 days');
+insert into public.surveys (id, study_id, title) values
+  ('20000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-000000000001', 'Nothing required');
+insert into public.questions (survey_id, question_type, text, options) values
+  ('20000000-0000-0000-0000-0000000000e1', 'open_text', 'Instructions', '{"is_instruction": true}'),
+  ('20000000-0000-0000-0000-0000000000e1', 'open_text', 'Anything to add?', '{"is_optional": true}');
+insert into public.schedules (id, participant_id, survey_id, trigger_time, status, expires_at)
+values ('30000000-0000-0000-0000-0000000000a2', current_setting('t.pid')::uuid, '20000000-0000-0000-0000-0000000000e1',
+  now() + interval '1 day', 'pending', now() + interval '2 days');
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+
+do $$ begin
+  update public.schedules set status = 'completed' where id = '30000000-0000-0000-0000-0000000000a1';
+  raise exception 'FAILED: a prompt was completed without answers';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a prompt is completed by answering it';
+end $$;
+do $$ begin
+  update public.schedules set status = 'missed' where id = '30000000-0000-0000-0000-0000000000a1';
+  raise exception 'FAILED: a prompt was marked missed before it expired';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only expired prompts are marked missed';
+end $$;
+update public.schedules set status = 'completed' where id = '30000000-0000-0000-0000-0000000000a2';
+select pg_temp.check((select status from public.schedules where id = '30000000-0000-0000-0000-0000000000a2') = 'completed',
+  'a survey with nothing required can be completed empty');
+do $$ begin
+  update public.schedules set status = 'missed' where id = '30000000-0000-0000-0000-0000000000a2';
+  raise exception 'FAILED: a completed prompt was reopened as missed';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a finished prompt stays finished';
+end $$;
+do $$ begin
+  update public.schedules set expires_at = now() + interval '30 days' where id = '30000000-0000-0000-0000-0000000000a1';
+  raise exception 'FAILED: a participant extended a prompt';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot change a prompt other than its status';
+end $$;
+reset role;
+update public.schedules set expires_at = now() - interval '1 hour' where id = '30000000-0000-0000-0000-0000000000a1';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+update public.schedules set status = 'missed' where id = '30000000-0000-0000-0000-0000000000a1';
+select pg_temp.check((select status from public.schedules where id = '30000000-0000-0000-0000-0000000000a1') = 'missed', 'an expired prompt is marked missed');
+reset role;
+delete from public.schedules where id in ('30000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-0000000000a2');
+delete from public.surveys where id = '20000000-0000-0000-0000-0000000000e1';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+
+-- Answers: the server sets the time; only the value can be corrected, for 24 hours
+do $$ begin
+  begin
+    insert into public.responses (participant_id, survey_id, question_id, answer_value, created_at)
+    select current_setting('t.pid')::uuid, q.survey_id, q.id, '{"value": 1}', '2000-01-01'
+    from public.questions q where q.survey_id = '20000000-0000-0000-0000-000000000001' limit 1;
+    if exists (select 1 from public.responses where created_at < now() - interval '1 hour') then
+      raise exception 'FAILED: the answer time came from the client';
+    end if;
+    raise exception 'undo';
+  exception when raise_exception then
+    if sqlerrm <> 'undo' then raise; end if;
+  end;
+  raise notice 'ok: the server sets an answer''s time';
+end $$;
+update public.responses set answer_value = '{"value": 60}'
+where id = (select id from public.responses order by id limit 1);
+select pg_temp.check((select count(*) from public.responses where answer_value = '{"value": 60}') = 1, 'a participant corrects an answer');
+do $$ begin
+  update public.responses set schedule_id = null where id = (select id from public.responses order by id limit 1);
+  raise exception 'FAILED: an answer was moved to another prompt';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: only the answer itself can be corrected';
+end $$;
+reset role;
+update public.responses set created_at = now() - interval '2 days' where answer_value = '{"value": 60}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+do $$ begin
+  update public.responses set answer_value = '{"value": 70}' where answer_value = '{"value": 60}';
+  raise exception 'FAILED: an old answer was corrected';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: answers can be corrected for 24 hours';
+end $$;
+reset role;
+update public.responses set created_at = now() where answer_value = '{"value": 60}';
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+
 do $$ begin
   insert into public.responses (participant_id, survey_id, question_id, answer_value)
   select current_setting('t.pid')::uuid, '20000000-0000-0000-0000-000000000001', q.id, '{"value": 1}'
@@ -515,6 +615,13 @@ do $$ begin
 exception when raise_exception then
   if sqlerrm like 'FAILED%' then raise; end if;
   raise notice 'ok: a closed study takes no new answers';
+end $$;
+do $$ begin
+  update public.responses set answer_value = '{"value": 99}';
+  raise exception 'FAILED: an answer was corrected in a closed study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a closed study takes no corrections either';
 end $$;
 reset role;
 
