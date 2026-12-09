@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: mobile-app/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
-      - run: npx expo export --platform web
+      - run: npx expo export --platform web && node scripts/write-security-headers.mjs dist
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ci
