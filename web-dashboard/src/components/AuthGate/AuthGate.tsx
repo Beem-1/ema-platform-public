@@ -1,5 +1,6 @@
 'use client';
 
+import { passwordProblem, PASSWORD_MIN_LENGTH } from '@/utils/passwordPolicy';
 import { useState, useEffect } from 'react';
 import { ShieldCheck, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
@@ -45,6 +46,11 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
     try {
       if (mode === 'signup') {
+        const problem = passwordProblem(password);
+        if (problem) {
+          setError(problem);
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -239,8 +245,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={mode === 'signup' ? 'Minimum 10 characters' : 'Enter password'}
-                  minLength={mode === 'signup' ? 10 : undefined}
+                  placeholder={mode === 'signup' ? `Minimum ${PASSWORD_MIN_LENGTH} characters` : 'Enter password'}
+                  minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => {
