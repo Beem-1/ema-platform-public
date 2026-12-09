@@ -1,22 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../components/AppText';
 import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
 import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
+import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { registerWebPush } from '../utils/webPush';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function ParticipantIdScreen() {
-  const { participantCode } = useLocalSearchParams<{ participantCode: string }>();
+  const [participantCode, setParticipantCode] = useState<string | null>(null);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -27,6 +28,12 @@ export default function ParticipantIdScreen() {
   const [copied, setCopied] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [needsAnchorDate, setNeedsAnchorDate] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(PENDING_CODE_KEY)
+      .then((code) => setParticipantCode(code))
+      .catch(() => setParticipantCode(null));
+  }, []);
 
   useEffect(() => {
     async function checkMode() {
@@ -62,12 +69,16 @@ export default function ParticipantIdScreen() {
   };
 
   const handleContinue = async () => {
+    if (!participantCode) {
+      setErrorText(t('participant_id.error_fetch_failed'));
+      return;
+    }
     setLoading(true);
     setErrorText(null);
 
     const { data, error } = await supabase
       .from('participants')
-      .select('*, studies(schedule_mode)')
+      .select('id, access_code, studies(schedule_mode)')
       .eq('access_code', participantCode)
       .single();
 
@@ -80,6 +91,7 @@ export default function ParticipantIdScreen() {
     try {
       await AsyncStorage.setItem('participant_code', data.access_code);
       await AsyncStorage.setItem('participant_id', data.id);
+      await AsyncStorage.removeItem(PENDING_CODE_KEY);
 
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         localStorage.setItem('participant_id', data.id);

@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
-  FadeIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -19,70 +12,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import * as Haptics from '../utils/haptics';
+import Svg, { Path } from 'react-native-svg';
 import { Text, TextInput } from '../components/AppText';
 import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
+import { LangSwitch } from '../components/LangSwitch';
+import { SubtleReveal } from '../components/SubtleReveal';
+import { SunburstMark } from '../components/SunburstMark';
 import { useToast } from '../components/SwipeToast';
-import { anonymousUserForCodeEntry, supabase } from '../utils/supabase';
+import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
+import { extractStudyCode, isPlausibleCode } from '../utils/studyCode';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
-
-function SunburstMark({ inkColor, sageColor }: { inkColor: string; sageColor: string }) {
-  const rays = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
-  return (
-    <Svg width={32} height={32} viewBox="0 0 36 36">
-      <Circle
-        cx="18"
-        cy="18"
-        r="17"
-        stroke={inkColor}
-        strokeOpacity="0.18"
-        strokeWidth="1.2"
-        fill="none"
-      />
-      {rays.map((rad, idx) => {
-        const rOuter = idx % 2 === 0 ? 14 : 11.5;
-        const rInner = 5.5;
-        const sin = Math.sin(rad);
-        const cos = Math.cos(rad);
-        return (
-          <Line
-            key={idx}
-            x1={18 + rInner * sin}
-            y1={18 - rInner * cos}
-            x2={18 + rOuter * sin}
-            y2={18 - rOuter * cos}
-            stroke={inkColor}
-            strokeWidth={idx % 2 === 0 ? '1.6' : '1.15'}
-            strokeLinecap="round"
-          />
-        );
-      })}
-      <Circle cx="18" cy="18" r="3.4" fill={sageColor} />
-    </Svg>
-  );
-}
-
-/**
- * Extracts a clinic join code (e.g. HEL-2026, EXAMPLE-2027) or anonymous participant ID
- * (e.g. P-4082) out of a full pasted SMS or email message.
- */
-export function extractStudyCode(raw: string): string {
-  const text = String(raw || '').trim();
-  if (!text) return '';
-  const match = text.match(/\b([A-Za-z]{2,14}-\d{2,8}|P-[A-Za-z0-9]{4,10}|[A-Za-z0-9]{3,10}-[A-Za-z0-9]{3,10})\b/);
-  if (match) return match[1].toUpperCase();
-  return text.replace(/\s+/g, '').toUpperCase();
-}
-
-function isPlausibleCode(code: string): boolean {
-  const c = code.trim().toUpperCase();
-  return c.length >= 5 && /^[A-Z0-9-]{5,28}$/.test(c);
-}
 
 export default function LoginScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
@@ -95,7 +39,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
-  const { colors } = useTenantTheme();
+  const { colors, isDark } = useTenantTheme();
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
@@ -121,7 +65,7 @@ export default function LoginScreen() {
     transform: [{ translateX: shakeX.get() }],
   }));
 
-  // Pre-fill study or participant code from Magic Join Link (?code=EXAMPLE-2027)
+  // Pre-fill study or participant code from Magic Join Link (?code=ABC-1234)
   useEffect(() => {
     let incoming = typeof params.code === 'string' ? params.code : '';
     if (!incoming && Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -208,66 +152,49 @@ export default function LoginScreen() {
       setErrorText(t('login.error_invalid_code_short'));
       return;
     }
+    const fail = (msg: string) => {
+      triggerShake();
+      setErrorText(t(msg));
+    };
 
     setLoading(true);
-
-    const { data: studyRows } = await supabase.rpc('study_join_info', { p_code: upperCode });
-    const studyData = Array.isArray(studyRows) && studyRows.length > 0 ? studyRows[0] : null;
-
-    if (studyData) {
-      setLoading(false);
-      router.push({
-        pathname: '/consent',
-        params: {
-          clinicCode: upperCode,
-          studyId: studyData.id,
-          consentVersion: studyData.consent_version || 'v1.0',
-        },
-      });
-      return;
-    }
-
-    const { user: anonUser, error: authError } = await anonymousUserForCodeEntry();
-    if (authError || !anonUser) {
-      setLoading(false);
-      triggerShake();
-      setErrorText(t('login.error_auth_failed'));
-      return;
-    }
-
-    const { data, error } = await supabase.rpc('link_anonymous_participant', {
-      p_access_code: upperCode,
-      p_auth_id: anonUser.id,
-    });
-
-    if (error || !data || !data.participant_id) {
-      setLoading(false);
-      triggerShake();
-      setErrorText(
-        data?.error === 'too_many_attempts' ? t('login.error_too_many_attempts') : t('login.error_invalid_code_long')
-      );
-      return;
-    }
-
-    if (data.language) {
-      await i18n.changeLanguage(data.language);
-    }
-
     try {
-      await AsyncStorage.setItem('participant_code', upperCode);
-      await AsyncStorage.setItem('participant_id', data.participant_id);
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        localStorage.setItem('participant_id', data.participant_id);
+      const { data: studyRows } = await supabase.rpc('study_join_info', { p_code: upperCode });
+      const studyData = Array.isArray(studyRows) && studyRows.length > 0 ? studyRows[0] : null;
+      if (studyData) {
+        router.push({
+          pathname: '/consent',
+          params: { clinicCode: upperCode, studyId: studyData.id, consentVersion: studyData.consent_version || 'v1.0' },
+        });
+        return;
       }
-      if (Platform.OS === 'web') {
-        await registerWebPush();
+
+      const { user: anonUser, error: authError } = await anonymousUserForCodeEntry();
+      if (authError || !anonUser) return fail('login.error_auth_failed');
+
+      const { data, error } = await supabase.rpc('link_anonymous_participant', {
+        p_access_code: upperCode,
+        p_auth_id: anonUser.id,
+      });
+      if (data?.error === 'too_many_attempts') return fail('login.error_too_many_attempts');
+      if (error || !data || !data.participant_id) return fail('login.error_invalid_code_long');
+
+      if (data.language) await i18n.changeLanguage(data.language);
+
+      try {
+        await AsyncStorage.setItem('participant_code', data.participant_code ?? upperCode);
+        await AsyncStorage.setItem('participant_id', data.participant_id);
+        if (Platform.OS === 'web') localStorage.setItem('participant_id', data.participant_id);
+      } catch {
+        setErrorText(t('login.error_save_failed'));
+        return;
       }
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      // Push is optional: a refused permission must not block joining.
+      if (Platform.OS === 'web') await registerWebPush().catch(() => {});
+      else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace('/(app)');
     } catch {
-      setErrorText(t('login.error_save_failed'));
+      fail('login.error_auth_failed');
     } finally {
       setLoading(false);
     }
@@ -297,40 +224,7 @@ export default function LoginScreen() {
             <Text style={[styles.brandName, { color: colors.ink }]}>{BRAND.appName}</Text>
           </View>
 
-          <View
-            style={[
-              styles.langPill,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            {(['fi', 'en'] as const).map((lng) => {
-              const active = i18n.language === lng;
-              return (
-                <PressableScale
-                  key={lng}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => i18n.changeLanguage(lng)}
-                  contentStyle={[
-                    styles.langBtn,
-                    active && { backgroundColor: colors.ink },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.langText,
-                      { color: active ? colors.onPrimary : colors.inkMuted },
-                    ]}
-                  >
-                    {lng.toUpperCase()}
-                  </Text>
-                </PressableScale>
-              );
-            })}
-          </View>
+          <LangSwitch />
         </View>
 
         {/* Calm Onboarding Card */}
@@ -344,95 +238,112 @@ export default function LoginScreen() {
             },
           ]}
         >
-          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
-            {t('login.kicker')}
-          </Text>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.title, { color: colors.ink }]}>{t('login.welcome')}</Text>
+            <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+              {t('login.subtitle')}
+            </Text>
+          </View>
 
-          <Text style={[styles.title, { color: colors.ink }]}>{t('login.welcome')}</Text>
-          <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
-            {t('login.subtitle')}
-          </Text>
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.inputLabel, { color: colors.ink }]} nativeID="login-code-label">
+              {t('login.label')}
+            </Text>
 
-          <Text style={[styles.inputLabel, { color: colors.ink }]} nativeID="login-code-label">
-            {t('login.label')}
-          </Text>
+            <Animated.View
+              style={[
+                styles.codeFieldWrap,
+                {
+                  backgroundColor: focused ? colors.surface : colors.surfaceMuted,
+                  borderColor: errorText
+                    ? colors.danger
+                    : focused
+                    ? isDark
+                      ? 'rgba(242, 245, 238, 0.34)'
+                      : 'rgba(15, 15, 15, 0.28)'
+                    : colors.border,
+                },
+                Platform.OS === 'web'
+                  ? ({
+                      transition:
+                        'border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease',
+                      boxShadow: errorText
+                        ? '0 0 0 3px rgba(197, 48, 48, 0.12)'
+                        : focused
+                        ? isDark
+                          ? '0 0 0 3px rgba(242, 245, 238, 0.12)'
+                          : '0 0 0 3px rgba(15, 15, 15, 0.06)'
+                        : '0 0 0 0 rgba(0, 0, 0, 0)',
+                    } as any)
+                  : null,
+                shakeStyle,
+              ]}
+            >
+              <TextInput
+                style={[
+                  styles.codeInput,
+                  { color: colors.ink },
+                  Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as any) : null,
+                ]}
+                accessibilityLabel={t('login.label')}
+                placeholder={t('login.placeholder')}
+                placeholderTextColor={colors.inkMuted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                spellCheck={false}
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                value={code}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onChangeText={handleCodeChange}
+                editable={!loading}
+                returnKeyType="go"
+                onSubmitEditing={handleLogin}
+                blurOnSubmit
+              />
 
-          <Animated.View
-            style={[
-              styles.codeFieldWrap,
-              {
-                backgroundColor: focused || valid ? colors.surface : colors.surfaceMuted,
-                borderColor: errorText
-                  ? colors.danger
-                  : focused || valid
-                  ? colors.sageDeep
-                  : colors.border,
-              },
-              shakeStyle,
-            ]}
-          >
-            <TextInput
-              style={[styles.codeInput, { color: colors.ink }]}
-              accessibilityLabel={t('login.label')}
-              placeholder={t('login.placeholder')}
-              placeholderTextColor={colors.inkMuted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              spellCheck={false}
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              value={code}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onChangeText={handleCodeChange}
-              editable={!loading}
-              returnKeyType="go"
-              onSubmitEditing={handleLogin}
-              blurOnSubmit
-            />
+              <View style={styles.codeActions}>
+                {valid ? (
+                  <SubtleReveal
+                    style={[styles.validCheck, { backgroundColor: colors.sageSubtle }]}
+                  >
+                    <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
+                      <Path
+                        d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                        stroke={colors.sageDeep}
+                        strokeWidth={2.2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </Svg>
+                  </SubtleReveal>
+                ) : null}
 
-            <View style={styles.codeActions}>
-              {valid ? (
-                <Animated.View
-                  entering={reduced ? undefined : FadeIn.duration(180)}
-                  style={[styles.validCheck, { backgroundColor: colors.sageSubtle }]}
-                >
-                  <Svg width={14} height={14} viewBox="0 0 16 16" fill="none">
-                    <Path
-                      d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                      stroke={colors.sageDeep}
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                </Animated.View>
-              ) : null}
-
-              {Platform.OS === 'web' ? (
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('login.paste')}
-                  onPress={handlePasteButton}
-                  contentStyle={[
-                    styles.pasteChip,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.pasteChipText, { color: colors.inkSecondary }]}>
-                    {t('login.paste')}
-                  </Text>
-                </PressableScale>
-              ) : null}
-            </View>
-          </Animated.View>
+                {Platform.OS === 'web' ? (
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={t('login.paste')}
+                    onPress={handlePasteButton}
+                    contentStyle={[
+                      styles.pasteChip,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.pasteChipText, { color: colors.inkSecondary }]}>
+                      {t('login.paste')}
+                    </Text>
+                  </PressableScale>
+                ) : null}
+              </View>
+            </Animated.View>
+          </View>
 
           {valid ? (
-            <Animated.View
-              entering={reduced ? undefined : FadeIn.duration(180)}
+            <SubtleReveal
               style={[styles.matchPill, { backgroundColor: colors.sageSubtle }]}
             >
               <Text style={[styles.matchPillText, { color: colors.sageDeep }]} numberOfLines={2}>
@@ -441,12 +352,8 @@ export default function LoginScreen() {
                   : t('login.format_ready')}
               </Text>
               <Text style={[styles.matchPillCheck, { color: colors.sageDeep }]}>✓</Text>
-            </Animated.View>
-          ) : (
-            <Text style={[styles.pasteHint, { color: colors.inkMuted }]}>
-              {t('login.paste_hint')}
-            </Text>
-          )}
+            </SubtleReveal>
+          ) : null}
 
           {errorText ? (
             <View style={[styles.errorBanner, { backgroundColor: colors.dangerBg }]}>
@@ -495,65 +402,46 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.4,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  langPill: {
-    flexDirection: 'row',
-    borderRadius: BRAND.radius.pill,
-    padding: 3,
-    borderWidth: 1,
-  },
-  langBtn: {
-    minHeight: 38,
-    minWidth: 44,
-    paddingHorizontal: BRAND.space[3],
-    borderRadius: BRAND.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  langText: {
-    fontSize: BRAND.fontSize.xs,
-    fontWeight: '700',
-  },
-  card: {
+  },  card: {
     padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 10 },
+    shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.06,
-    shadowRadius: 24,
+    shadowRadius: 28,
     elevation: 3,
     marginBottom: 'auto' as any,
     marginTop: BRAND.space[4],
-    gap: BRAND.space[3],
+    gap: BRAND.space[5],
   },
-  kicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+  cardHeader: {
+    gap: 6,
   },
   title: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '700',
-    letterSpacing: -0.8,
-    lineHeight: 32,
+    letterSpacing: -0.9,
+    lineHeight: 34,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 14.5,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 22,
+    letterSpacing: -0.1,
+  },
+  fieldGroup: {
+    gap: 8,
   },
   inputLabel: {
-    fontSize: BRAND.fontSize.sm,
+    fontSize: 13,
     fontWeight: '600',
-    marginTop: BRAND.space[1],
+    letterSpacing: 0.1,
   },
   codeFieldWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
     paddingRight: BRAND.space[2],
   },
   codeInput: {
@@ -607,10 +495,6 @@ const styles = StyleSheet.create({
   matchPillCheck: {
     fontSize: 13,
     fontWeight: '700',
-  },
-  pasteHint: {
-    fontSize: 12,
-    lineHeight: 17,
   },
   errorBanner: {
     flexDirection: 'row',

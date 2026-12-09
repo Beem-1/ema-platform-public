@@ -49,8 +49,9 @@ export default function SessionDateScreen() {
 
       if (error) throw error;
       router.replace('/(app)');
-    } catch (e: any) {
-      setErrorText(e.message || t('session_date.error_save_failed'));
+    } catch {
+      // Server error text is not for participants; the generic message is.
+      setErrorText(t('session_date.error_save_failed'));
       setLoading(false);
     }
   };
