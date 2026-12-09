@@ -44,6 +44,10 @@ In the Supabase dashboard:
 
 - **Authentication → Sign In / Providers**: turn on **anonymous sign-ins**
   (participants) and keep **email** on (researchers).
+  Also turn on **Confirm email** (a researcher can only be added to a study
+  once their email is confirmed), and set the password rules to at least 12
+  characters with lowercase, uppercase and a digit, as in
+  `supabase/config.toml` (the local development settings).
 - **Authentication → URL Configuration**: add your dashboard's address to the
   redirect URLs.
 - **Database → Extensions**: enable `pg_cron` and `pg_net`.
