@@ -44,7 +44,7 @@ export default function NotFound() {
           The study, survey, or dashboard route you requested does not exist.
         </p>
         <Link href="/" className={buttonClass({ variant: 'primary' })} style={{ marginTop: 'var(--space-2)' }}>
-          <ArrowLeft size={16} aria-hidden="true" /> Back to Dashboard
+          <ArrowLeft size={16} aria-hidden="true" />{' '}Back to Dashboard
         </Link>
       </div>
     </div>

@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { History } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { History, Search } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
-import { formatDateTime } from '@/utils/format';
+import { formatDate, formatDateTime } from '@/utils/format';
+import { describeAction } from '@/utils/readableText';
 import { useStudy } from '@/components/StudyContext/StudyContext';
+import { SkeletonBlock } from '@/components/UI/Skeleton';
 
 interface Entry {
   id: string;
@@ -18,6 +20,7 @@ export default function ActivityPage() {
   const { activeStudy } = useStudy();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -39,56 +42,142 @@ export default function ActivityPage() {
     load();
   }, [activeStudy]);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return entries;
+    return entries.filter(
+      (e) =>
+        e.action.toLowerCase().includes(q) ||
+        describeAction(e.action).toLowerCase().includes(q) ||
+        (e.detail || '').toLowerCase().includes(q) ||
+        (e.actor_email || '').toLowerCase().includes(q)
+    );
+  }, [entries, query]);
+
+  const groupedByDay = useMemo(() => {
+    const groups: { dayLabel: string; items: Entry[] }[] = [];
+    for (const e of filtered) {
+      const dayLabel = formatDate(e.created_at);
+      const last = groups[groups.length - 1];
+      if (last && last.dayLabel === dayLabel) {
+        last.items.push(e);
+      } else {
+        groups.push({ dayLabel, items: [e] });
+      }
+    }
+    return groups;
+  }, [filtered]);
+
   return (
     <div className="fade-in">
-      <header style={{ marginBottom: 'var(--space-6)' }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Activity Log</h1>
-        <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-          A tamper-resistant record of who changed what in {activeStudy?.name || 'your study'}. Useful for ethics
-          committees and audits. Entries cannot be edited or deleted.
-        </p>
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          flexWrap: 'wrap',
+          gap: 'var(--space-4)',
+          marginBottom: 'var(--space-6)',
+        }}
+      >
+        <div>
+          <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>Activity Log</h1>
+          <p className="prose" style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
+            {`A tamper-resistant record of who changed what in ${activeStudy?.name || 'your study'}. Entries cannot be edited or deleted.`}
+          </p>
+        </div>
+
+        <div style={{ position: 'relative', width: 'min(320px, 100%)' }}>
+          <Search
+            size={15}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: '0.9rem',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--foreground-subtle)',
+            }}
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter by action or actor..."
+            aria-label="Filter activity log"
+            className="ema-input"
+            style={{ paddingLeft: 'var(--space-10)', borderRadius: 'var(--radius-full)', background: 'var(--surface)' }}
+          />
+        </div>
       </header>
 
       {loading ? (
-        <div className="bento-card" style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
-          Loading activity...
+        <div className="bento-card" style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          {[1, 2, 3, 4].map((n) => (
+            <SkeletonBlock key={n} height="38px" />
+          ))}
         </div>
-      ) : entries.length === 0 ? (
+      ) : groupedByDay.length === 0 ? (
         <div className="bento-card" style={{ padding: 'var(--space-12) var(--space-8)', textAlign: 'center' }}>
           <History size={26} aria-hidden="true" style={{ color: 'var(--foreground-muted)' }} />
-          <h3 style={{ margin: 'var(--space-2) 0 var(--space-1)' }}>No activity yet</h3>
+          <h3 style={{ margin: 'var(--space-2) 0 var(--space-1)' }}>
+            {query ? 'No matching entries' : 'No activity yet'}
+          </h3>
           <p style={{ margin: 0, color: 'var(--foreground-muted)' }}>
-            Publishing surveys, changing schedules, sending reminders and exporting data will appear here.
+            {query
+              ? 'Try a different action name, detail, or researcher email.'
+              : 'Publishing surveys, changing schedules, sending reminders and exporting data will appear here.'}
           </p>
         </div>
       ) : (
         <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {entries.map((e) => (
-              <li
-                key={e.id}
+          {groupedByDay.map((group) => (
+            <section key={group.dayLabel} aria-label={group.dayLabel}>
+              <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(130px, 170px) 1fr',
-                  gap: 'var(--space-3)',
-                  padding: 'var(--space-3) var(--space-4)',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  fontSize: 'var(--text-sm)',
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 4,
+                  padding: 'var(--space-2) var(--space-4)',
+                  background: 'var(--surface-muted)',
+                  borderBottom: '1px solid var(--surface-border)',
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: 'var(--tracking-caps)',
+                  color: 'var(--foreground-subtle)',
                 }}
               >
-                <time dateTime={e.created_at} style={{ color: 'var(--foreground-muted)' }} className="tabular-nums">
-                  {formatDateTime(e.created_at)}
-                </time>
-                <div>
-                  <strong>{e.action}</strong>
-                  {e.detail && <span style={{ color: 'var(--foreground-muted)' }}> — {e.detail}</span>}
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)' }}>
-                    {e.actor_email || 'Unknown user'}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                {group.dayLabel}
+              </div>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {group.items.map((e) => (
+                  <li
+                    key={e.id}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(130px, 180px) 1fr',
+                      gap: 'var(--space-3)',
+                      padding: 'var(--space-3) var(--space-4)',
+                      borderBottom: '1px solid var(--border-subtle)',
+                      fontSize: 'var(--text-sm)',
+                    }}
+                  >
+                    <time dateTime={e.created_at} style={{ color: 'var(--foreground-muted)' }} className="tabular-nums">
+                      {formatDateTime(e.created_at)}
+                    </time>
+                    <div>
+                      <strong>{describeAction(e.action)}</strong>
+                      {e.detail && <span style={{ color: 'var(--foreground-muted)' }}> — {e.detail}</span>}
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground-muted)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
+                        {e.actor_email || 'Unknown user'}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
     </div>

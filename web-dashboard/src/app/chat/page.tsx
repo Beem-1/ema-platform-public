@@ -1,262 +1,294 @@
 'use client';
 
-import { useCallback, useEffect, useState, useRef } from 'react';
-import { Send, MessageSquare } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ChevronLeft, MessageSquare, Send } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 import { formatShortDateTime } from '@/utils/format';
+import { summarizeConversations, type ConversationMessage } from '@/utils/conversations';
+import { notifyUnreadChanged } from '@/components/Messaging/useUnreadMessages';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import type { ParticipantRow } from '@/types/ema';
 import styles from './page.module.css';
 
-interface ChatMessage {
+interface ChatMessage extends ConversationMessage {
   id: string;
-  participant_id: string;
-  sender_type: string;
-  text?: string;
-  content?: string;
-  is_read?: boolean;
-  created_at: string;
+}
+
+// Realtime delivers new messages at once; polling covers a dropped or unavailable socket.
+const POLL_MS = 5000;
+
+/** Runs `refresh` now, on an interval while visible, and on every matching realtime change. */
+function useLiveRefresh(channelName: string | null, refresh: (isStale: () => boolean) => void) {
+  useEffect(() => {
+    if (!channelName) return;
+    let stale = false;
+    const run = () => refresh(() => stale);
+    run();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') run();
+    }, POLL_MS);
+    const channel = supabase
+      .channel(channelName)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, run)
+      .subscribe();
+    return () => {
+      stale = true;
+      clearInterval(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [channelName, refresh]);
 }
 
 export default function ChatDashboard() {
   const { activeStudy } = useStudy();
+  const studyId = activeStudy?.id ?? null;
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [activeParticipant, setActiveParticipant] = useState<ParticipantRow | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [recent, setRecent] = useState<ChatMessage[]>([]);
+  const [thread, setThread] = useState<{ participantId: string; messages: ChatMessage[] } | null>(null);
   const [inputText, setInputText] = useState('');
-  const [unreadMap, setUnreadMap] = useState<Record<string, boolean>>({});
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const logRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, []);
+  const activeId = activeParticipant?.id ?? null;
+  const messages = useMemo(
+    () => (thread && thread.participantId === activeId ? thread.messages : []),
+    [thread, activeId]
+  );
+  const threadLoaded = thread?.participantId === activeId;
 
-  // 1. Fetch participants & unread state
+  // A draft belongs to one conversation: never carry it over to another participant.
+  const openConversation = (participant: ParticipantRow | null) => {
+    if (participant?.id === activeId) return;
+    setActiveParticipant(participant);
+    setInputText('');
+    setSendFailed(false);
+  };
+
   useEffect(() => {
-    async function loadData() {
+    let cancelled = false;
+    async function loadParticipants() {
       setActiveParticipant(null);
-      setMessages([]);
-      if (!activeStudy) {
-        setParticipants([]);
-        setUnreadMap({});
-        return;
-      }
-      
-      const { data: pData } = await supabase
+      setParticipants([]);
+      setRecent([]);
+      setInputText('');
+      setSendFailed(false);
+      if (!studyId) return;
+      const { data, error } = await supabase
         .from('participants')
         .select('*')
-        .eq('study_id', activeStudy.id)
+        .eq('study_id', studyId)
         .order('created_at', { ascending: false });
-      if (pData) setParticipants(pData);
-
-      const { data: unreadData } = await supabase
-        .from('chat_messages')
-        .select('participant_id')
-        .eq('sender_type', 'participant')
-        .eq('is_read', false);
-        
-      if (unreadData) {
-        const map: Record<string, boolean> = {};
-        unreadData.forEach(msg => map[msg.participant_id] = true);
-        setUnreadMap(map);
-      }
+      if (cancelled) return;
+      setLoadFailed(Boolean(error));
+      if (!data) return;
+      setParticipants(data);
+      // Deep link from Participants: /chat?participant=<id> opens that conversation.
+      const wanted = new URLSearchParams(window.location.search).get('participant');
+      const match = wanted ? data.find((p) => p.id === wanted) : null;
+      if (match) setActiveParticipant(match);
     }
-    loadData();
-
-    // Subscribe to new messages globally to update unread map
-    const channel = supabase
-      .channel('chat_unread_map')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: "sender_type=eq.participant" },
-        (payload) => {
-          if (!payload.new.is_read) {
-            setUnreadMap(prev => ({ ...prev, [payload.new.participant_id]: true }));
-          }
-        }
-      )
-      .subscribe();
-
+    loadParticipants();
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
     };
-  }, [activeStudy]);
+  }, [studyId]);
 
-  // 2. Fetch messages & subscribe to realtime
-  useEffect(() => {
-    if (!activeParticipant) return;
-    const participantId = activeParticipant.id;
-
-    // mark as read
-    async function markAsRead() {
-      await supabase
-        .from('chat_messages')
-        .update({ is_read: true })
-        .eq('participant_id', participantId)
-        .eq('sender_type', 'participant')
-        .eq('is_read', false);
-      
-      setUnreadMap(prev => ({ ...prev, [participantId]: false }));
-    }
-
-    // fetch history
-    async function fetchHistory() {
-      const { data } = await supabase
+  const participantIds = participants.map((p) => p.id).join(',');
+  const refreshRecent = useCallback(
+    async (isStale: () => boolean) => {
+      if (!participantIds) return;
+      const { data, error } = await supabase
         .from('chat_messages')
         .select('*')
-        .eq('participant_id', participantId)
+        .in('participant_id', participantIds.split(','))
+        .order('created_at', { ascending: false })
+        .limit(1000);
+      if (isStale()) return;
+      setLoadFailed(Boolean(error));
+      if (data) setRecent(data);
+    },
+    [participantIds]
+  );
+  useLiveRefresh(participantIds ? `chat_list_${studyId}` : null, refreshRecent);
+
+  const refreshThread = useCallback(
+    async (isStale: () => boolean) => {
+      if (!activeId) return;
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .eq('participant_id', activeId)
         .order('created_at', { ascending: true });
-        
-      if (data) setMessages(data);
-      scrollToBottom();
-      await markAsRead();
-    }
-    fetchHistory();
+      if (isStale()) return;
+      setLoadFailed(Boolean(error));
+      if (!data) return;
+      setThread({ participantId: activeId, messages: data });
+      if (!data.some((m) => m.sender_type === 'participant' && m.is_read === false)) return;
+      const { error: readError } = await supabase
+        .from('chat_messages')
+        .update({ is_read: true })
+        .eq('participant_id', activeId)
+        .eq('sender_type', 'participant')
+        .eq('is_read', false);
+      if (readError || isStale()) return;
+      setRecent((prev) => prev.map((m) => (m.participant_id === activeId ? { ...m, is_read: true } : m)));
+      notifyUnreadChanged();
+    },
+    [activeId]
+  );
+  useLiveRefresh(activeId ? `chat_thread_${activeId}` : null, refreshThread);
 
-    // subscribe
-    const channel = supabase
-      .channel(`chat_${participantId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chat_messages',
-          filter: `participant_id=eq.${participantId}`,
-        },
-        (payload) => {
-          const incoming = payload.new as ChatMessage;
-          setMessages((prev) =>
-            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
-          );
-          setTimeout(scrollToBottom, 50);
-          // If a new message comes while chatting, mark it immediately
-          if (incoming.sender_type === 'participant' && !incoming.is_read) {
-             markAsRead();
-          }
-        }
-      )
-      .subscribe();
+  useEffect(() => {
+    // Scroll only the message log; scrollIntoView would move the whole page too.
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [activeId, messages.length]);
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [activeParticipant, scrollToBottom]);
+  const conversations = useMemo(() => summarizeConversations(participants, recent), [participants, recent]);
 
   const sendMessage = async () => {
-    if (!inputText.trim() || !activeParticipant) return;
-    
-    const text = inputText;
-    setInputText(''); // optimistic clear
-    
+    const text = inputText.trim();
+    if (!text || !activeId || sending) return;
+    setSending(true);
+    setSendFailed(false);
     const { data, error } = await supabase
       .from('chat_messages')
-      .insert([{
-        participant_id: activeParticipant.id,
-        sender_type: 'researcher',
-        text: text
-      }])
+      .insert([{ participant_id: activeId, sender_type: 'researcher', text }])
       .select()
       .single();
-
-    if (error) {
-      setInputText(text);
-      console.error('Failed to send message:', error);
+    setSending(false);
+    if (error || !data) {
+      // The draft stays in the field so nothing has to be retyped.
+      setSendFailed(true);
       return;
     }
-
-    if (data) {
-      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]));
-      setTimeout(scrollToBottom, 50);
-    }
+    setInputText('');
+    setThread((prev) =>
+      prev?.participantId === data.participant_id && !prev!.messages.some((m) => m.id === data.id)
+        ? { participantId: data.participant_id, messages: [...prev!.messages, data] }
+        : prev
+    );
+    setRecent((prev) => [data, ...prev.filter((m) => m.id !== data.id)]);
   };
 
   return (
-    <div className={`fade-in ${styles.container}`}>
-      {/* Sidebar: Participants */}
+    <div className={`fade-in ${styles.container} ${activeParticipant ? styles.hasActive : ''}`}>
       <div className={styles.participantsList}>
         <div className={styles.listHeader}>
-          <h2>Subjects</h2>
+          <h1>Messages</h1>
         </div>
-        <div className={styles.listScroll}>
-          {participants.map((p) => {
-            const isActive = activeParticipant?.id === p.id;
-            const hasUnread = unreadMap[p.id];
-            
+        {loadFailed && (
+          <p className={styles.notice} role="alert">
+            Could not refresh messages. Trying again shortly.
+          </p>
+        )}
+        <ul className={styles.listScroll} aria-label="Conversations">
+          {conversations.map(({ participant, preview, lastAt, unread }) => {
+            const isActive = activeId === participant.id;
             return (
-              <div 
-                key={p.id} 
-                className={`${styles.participantItem} ${isActive ? styles.participantActive : ''}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isActive}
-                onClick={() => setActiveParticipant(p)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setActiveParticipant(p);
-                  }
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                    {p.access_code}
+              <li key={participant.id}>
+                <button
+                  type="button"
+                  className={`${styles.participantItem} ${isActive ? styles.participantActive : ''}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => openConversation(participant)}
+                >
+                  <span className={styles.itemTop}>
+                    <span className={styles.code}>{participant.access_code}</span>
+                    {unread > 0 && (
+                      <span className={styles.unread}>
+                        <span aria-hidden="true">{unread}</span>
+                        <span className="sr-only">{`${unread} unread`}</span>
+                      </span>
+                    )}
+                    <span className={styles.itemTime}>{lastAt ? formatShortDateTime(lastAt) : ''}</span>
                   </span>
-                  {hasUnread && (
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger)' }} />
+                  <span className={`${styles.preview} ${unread > 0 ? styles.previewUnread : ''}`}>
+                    {/* utils/conversations stays import-free for the unit tests, so its "You: " is translated here. */}
+                    {preview.startsWith('You: ') ? 'You: ' + preview.slice(5) : preview || 'No messages yet'}
+                  </span>
+                  {participant.status && participant.status !== 'active' && (
+                    <span className={styles.statusText}>{participant.status}</span>
                   )}
-                </div>
-                <div className={styles.statusText}>{p.status}</div>
-              </div>
-            )
+                </button>
+              </li>
+            );
           })}
-        </div>
+        </ul>
       </div>
 
-      {/* Main: Chat View */}
       <div className={styles.chatArea}>
         {activeParticipant ? (
           <>
             <div className={styles.chatHeader}>
-              <h3>Chatting with {activeParticipant.access_code}</h3>
-            </div>
-            
-            <div className={styles.messagesScroll}>
-              {messages.length === 0 ? (
-                <div style={{ textAlign: 'center', opacity: 0.5, marginTop: 'var(--space-8)' }}>
-                  No messages yet. Send a greeting to start the conversation!
-                </div>
-              ) : (
-                messages.map((m) => {
-                  const isResearcher = m.sender_type === 'researcher';
-                  return (
-                    <div 
-                      key={m.id} 
-                      className={`${styles.message} ${isResearcher ? styles.messageResearcher : styles.messageParticipant}`}
-                    >
-                      <div>{m.text}</div>
-                      <span className={styles.messageTime}>
-                        {formatShortDateTime(m.created_at)}
-                      </span>
-                    </div>
-                  )
-                })
-              )}
-              <div ref={messagesEndRef} />
+              <button
+                type="button"
+                className={styles.backBtn}
+                onClick={() => openConversation(null)}
+                aria-label="Back to conversations"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <h2>{activeParticipant.access_code}</h2>
             </div>
 
-            <div className={styles.inputArea}>
-              <input 
+            <div ref={logRef} className={styles.messagesScroll} role="log" aria-label="Conversation">
+              {threadLoaded && messages.length === 0 && (
+                <p className={styles.threadEmpty}>No messages yet. Send a greeting to start the conversation.</p>
+              )}
+              {messages.map((m, idx) => {
+                const isResearcher = m.sender_type === 'researcher';
+                const prevSame = idx > 0 && messages[idx - 1].sender_type === m.sender_type;
+                const nextSame = idx < messages.length - 1 && messages[idx + 1].sender_type === m.sender_type;
+                return (
+                  <div
+                    key={m.id}
+                    className={`${styles.message} ${isResearcher ? styles.messageResearcher : styles.messageParticipant} ${prevSame ? styles.messageGrouped : ''}`}
+                  >
+                    <span className="sr-only">{isResearcher ? 'You: ' : 'Participant: '}</span>
+                    <div>{m.text || m.content}</div>
+                    {!nextSame && <span className={styles.messageTime}>{formatShortDateTime(m.created_at)}</span>}
+                  </div>
+                );
+              })}
+            </div>
+
+            {sendFailed && (
+              <div className={styles.sendError} role="alert">
+                <AlertTriangle size={15} aria-hidden="true" />
+                <span>Message not sent. Your text is still here.</span>
+                <button type="button" className="btn btn-sm" onClick={sendMessage} disabled={sending}>
+                  Try again
+                </button>
+              </div>
+            )}
+
+            <form
+              className={styles.inputArea}
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendMessage();
+              }}
+            >
+              <input
                 className={styles.input}
+                aria-label={`Message to ${activeParticipant.access_code}`}
                 placeholder={`Message ${activeParticipant.access_code}...`}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
               />
-              <button className={styles.sendBtn} onClick={sendMessage}>
-                <Send size={18} />
+              <button
+                type="submit"
+                className={styles.sendBtn}
+                aria-label="Send message"
+                disabled={sending || !inputText.trim()}
+              >
+                <Send size={18} aria-hidden="true" />
               </button>
-            </div>
+            </form>
           </>
         ) : (
           <div className={styles.emptyChat}>
