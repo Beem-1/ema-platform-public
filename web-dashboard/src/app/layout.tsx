@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import Sidebar from '@/components/Sidebar/Sidebar';
 import AuthGate from '@/components/AuthGate/AuthGate';
 import { StudyProvider } from '@/components/StudyContext/StudyContext';
@@ -12,11 +13,14 @@ export const metadata: Metadata = {
   description: 'Institutional Ecological Momentary Assessment Researcher Workspace',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Every page is rendered per request: the Content-Security-Policy set in
+  // src/proxy.ts carries a fresh nonce, which a prebuilt page cannot have.
+  await connection();
   return (
     <html lang="en">
       <body>
