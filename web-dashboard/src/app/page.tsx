@@ -11,6 +11,7 @@ import { StudyPathView } from '@/components/Scheduling/StudyPath';
 import { useStudyPath } from '@/components/Scheduling/useStudyPath';
 import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
 import { buildWeek } from '@/utils/weekTrajectory';
+import { computeAdherence } from '@/utils/adherence';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { usePageHelp } from '@/components/UI/PageHelpContext';
@@ -82,28 +83,13 @@ export default function Home() {
   );
 
   // "Needs Attention Today" summary (participants with no answers in 48h)
-  const attentionSummary = useMemo(() => {
-    const nowMs = referenceNow;
-    const latestRespByP = new Map<string, number>();
-    for (const r of responses) {
-      const ts = Date.parse(r.created_at);
-      if (!Number.isNaN(ts)) {
-        const prev = latestRespByP.get(r.participant_id);
-        if (!prev || ts > prev) latestRespByP.set(r.participant_id, ts);
-      }
+  // Same 48-hour rule as the participants page flags
+  const inactive48h = useMemo(() => {
+    let count = 0;
+    for (const a of computeAdherence(participants, [], responses, referenceNow).values()) {
+      if (a.inactive48h) count++;
     }
-    let inactive48h = 0;
-    for (const p of participants) {
-      if (p.is_test || p.status === 'completed' || p.status === 'archived') continue;
-      const lastMs = latestRespByP.get(p.id) ?? Date.parse(p.created_at);
-      if (!Number.isNaN(lastMs) && (nowMs - lastMs) / 3600_000 >= 48) {
-        inactive48h++;
-      }
-    }
-    return {
-      inactive48h,
-      totalItems: inactive48h,
-    };
+    return count;
   }, [participants, responses, referenceNow]);
 
   const path = useStudyPath({
@@ -211,7 +197,7 @@ export default function Home() {
       />
 
       {/* Nothing to triage: one quiet line instead of three empty tiles */}
-      {!loading && attentionError && (
+      {attentionError && (
         <section className={`${styles.allClearStrip} ${styles.errorStrip}`} role="alert" aria-label="Needs Attention Today">
           <AlertTriangle size={16} aria-hidden="true" />
           <span>Could not check who needs attention</span>
@@ -219,7 +205,7 @@ export default function Home() {
         </section>
       )}
 
-      {!loading && !attentionError && attentionSummary.totalItems === 0 && (
+      {!attentionError && inactive48h === 0 && (
         <section className={styles.allClearStrip} aria-label="Needs Attention Today">
           <CheckCircle2 size={16} aria-hidden="true" />
           <span>Nothing needs your attention today</span>
@@ -228,7 +214,7 @@ export default function Home() {
       )}
 
       {/* Unified "Needs Attention Today" Triage Card: only when there is something to act on */}
-      {!loading && !attentionError && attentionSummary.totalItems > 0 && (
+      {!attentionError && inactive48h > 0 && (
         <section
           className="bento-card"
           aria-label="Needs Attention Today"
@@ -260,9 +246,7 @@ export default function Home() {
                   color: 'var(--foreground-muted)',
                 }}
               >
-                {attentionSummary.totalItems === 0
-                  ? 'All clear'
-                  : (attentionSummary.totalItems === 1 ? `${attentionSummary.totalItems} item` : `${attentionSummary.totalItems} items`)}
+                {inactive48h === 1 ? '1 item' : `${inactive48h} items`}
               </span>
             </div>
             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
@@ -283,10 +267,7 @@ export default function Home() {
                 <Clock
                   size={18}
                   style={{
-                    color:
-                      attentionSummary.inactive48h > 0
-                        ? 'var(--warning)'
-                        : 'var(--foreground-muted)',
+                    color: 'var(--warning)',
                   }}
                 />
                 <div>
@@ -294,7 +275,7 @@ export default function Home() {
                     No answers 48h+
                   </div>
                   <strong style={{ fontSize: 'var(--text-base)' }} className="tabular-nums">
-                    {attentionSummary.inactive48h}
+                    {inactive48h}
                   </strong>
                 </div>
               </div>
@@ -304,20 +285,18 @@ export default function Home() {
         </section>
       )}
 
-      {activeStudy && (
-        <div style={{ marginBottom: 'var(--space-5)' }}>
-          <StudyPathView path={path} currentHref="/" />
-          {!loading && !hasConsentTexts && (
-            <p style={{ margin: 'var(--space-2) var(--space-2) 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
-              No consent notice yet.{' '}
-              <Link href={`/protocols/${activeStudy.id}?tab=texts`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
-                Write the consent and GDPR texts
-              </Link>{' '}
-              before inviting people.
-            </p>
-          )}
-        </div>
-      )}
+      <div style={{ marginBottom: 'var(--space-5)' }}>
+        <StudyPathView path={path} currentHref="/" />
+        {!hasConsentTexts && (
+          <p style={{ margin: 'var(--space-2) var(--space-2) 0', fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)' }}>
+            No consent notice yet.{' '}
+            <Link href={`/protocols/${activeStudy.id}?tab=texts`} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+              Write the consent and GDPR texts
+            </Link>{' '}
+            before inviting people.
+          </p>
+        )}
+      </div>
 
       {/* Top Row: 3-Column Signature CoreFlow Bento Grid */}
       <div className={styles.topBentoGrid}>

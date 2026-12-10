@@ -29,12 +29,10 @@ export default function EditSurveyPage() {
         setLoading(false);
         return;
       }
-      const { data: s } = await supabase.from('surveys').select('*').eq('id', id).single();
-      const { data: qs } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('survey_id', id)
-        .order('order_index', { ascending: true });
+      const [{ data: s }, { data: qs }] = await Promise.all([
+        supabase.from('surveys').select('*').eq('id', id).single(),
+        supabase.from('questions').select('*').eq('survey_id', id).order('order_index', { ascending: true }),
+      ]);
 
       if (s) {
         setStudyId(s.study_id);

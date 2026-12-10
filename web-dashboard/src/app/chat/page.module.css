@@ -123,8 +123,8 @@
   }
 }
 
-.participantActive {
-  background: var(--primary) !important;
+.participantItem.participantActive {
+  background: var(--primary);
   color: var(--primary-foreground);
 }
 

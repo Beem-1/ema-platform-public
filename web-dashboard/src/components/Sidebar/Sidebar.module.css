@@ -264,20 +264,6 @@
   color: var(--primary-foreground);
 }
 
-.alertCountBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--danger);
-  font-weight: 700;
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.navPillActive .alertCountBadge {
-  color: var(--danger-bg);
-}
-
 .unreadDot {
   flex-shrink: 0;
   width: 8px;
@@ -1031,36 +1017,12 @@
   background: var(--surface-border-strong);
 }
 
-.railSection {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Badges sit on the icon's shoulder, where they stay put while the pill opens */
-.railLink .alertCountBadge,
 .railLink .unreadDot {
   position: absolute;
   top: -2px;
   left: 29px;
   margin: 0;
-}
-
-.railLink .alertCountBadge {
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--radius-full);
-  background: var(--danger);
-  color: var(--background);
-}
-
-.railLink .alertCountBadge svg {
-  display: none;
 }
 
 .railLink .unreadDot {
@@ -1205,14 +1167,6 @@
     left: calc(50% + 8px);
     margin: 0;
     animation: none;
-  }
-
-  .tabItem .alertCountBadge {
-    position: absolute;
-    top: 4px;
-    left: calc(50% + 6px);
-    gap: 1px;
-    font-size: 10px;
   }
 }
 

@@ -53,7 +53,7 @@ export default function Sidebar() {
   );
   // True after hydration; the tab bar is portaled to <body>, so it needs a document.
   const mounted = useSyncExternalStore(
-    () => () => {},
+    noSubscribe,
     () => true,
     () => false
   );
@@ -108,7 +108,7 @@ export default function Sidebar() {
   }, []);
 
   useEffect(() => {
-    if (settings.theme !== 'system' || typeof window === 'undefined') return;
+    if (settings.theme !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => applyVisualSettings(settings);
     mq.addEventListener('change', onChange);
@@ -161,8 +161,8 @@ export default function Sidebar() {
     ],
     [studies]
   );
-  const isGovernanceActive = governanceNavItems.some((item) => pathname?.startsWith(item.href));
   const activeGovItem = governanceNavItems.find((item) => pathname?.startsWith(item.href));
+  const isGovernanceActive = Boolean(activeGovItem);
   const breadcrumbs = getBreadcrumbs(pathname);
   // Phone tab bar: the four daily destinations, everything else under "More".
   const phoneTabItems = primaryNavItems.filter((i) => i.href !== '/protocols');
@@ -230,7 +230,7 @@ export default function Sidebar() {
               renderNavLink({ ...item, icon: navIcons[item.href] }, styles.railLink, styles.railLinkActive)
             )}
             <span className={styles.railDivider}>
-              <span className={styles.railSection}>{'Data & privacy'}</span>
+              <span className="sr-only">{'Data & privacy'}</span>
             </span>
             {governanceNavItems.map((item) => renderNavLink(item, styles.railLink, styles.railLinkActive))}
           </nav>

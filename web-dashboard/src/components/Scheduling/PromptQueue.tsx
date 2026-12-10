@@ -219,13 +219,12 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
 
   const recurrenceLabel = (r: string) => {
     const labels: Record<string, string> = {
-      none: '—',
       hourly: 'Hourly',
       daily: 'Daily',
       weekly: 'Weekly',
       monthly: 'Monthly',
     };
-    return labels[r] ? labels[r] : r;
+    return labels[r] ?? r;
   };
 
   const zoneName = getDisplayPreferences().timeZone.replace(/_/g, ' ');

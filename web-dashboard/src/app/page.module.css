@@ -436,10 +436,6 @@
   }
 }
 
-.triageTileAlert {
-  background: var(--danger-bg);
-}
-
 /* Rare first-run welcome state with subtle non-uniform stagger (total <= 280ms) */
 .welcomeCard {
   padding: clamp(2.5rem, 5vw, 4rem) var(--space-8);

@@ -44,6 +44,8 @@ export default function ProtocolsPage() {
 
   // What each study already contains, for the counts and the next step on its card.
   useEffect(() => {
+    // Wait for the studies list, then read again only when a study is added.
+    if (loading) return;
     let cancelled = false;
     // Every study's rows are read together, so they are paged past the 1000-row limit.
     Promise.all([
@@ -66,7 +68,7 @@ export default function ProtocolsPage() {
     return () => {
       cancelled = true;
     };
-  }, [studies.length]);
+  }, [loading, studies.length]);
 
   const describeStudy = (study: StudySummary) => {
     if (!contents) return null;
