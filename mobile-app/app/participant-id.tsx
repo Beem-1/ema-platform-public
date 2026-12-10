@@ -13,6 +13,7 @@ import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
 import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { registerWebPush } from '../utils/webPush';
+import { errorCode } from '../utils/offlineQueue';
 import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
@@ -113,7 +114,12 @@ export default function ParticipantIdScreen() {
           const { error: schedErr } = await supabase.rpc('schedule_from_enrollment', {
             p_participant_id: data.id,
           });
-          if (schedErr) console.error('Failed to schedule from enrollment:', schedErr);
+          if (schedErr) {
+            // Without a schedule the participant would never get a prompt;
+            // show the error so they can try again.
+            console.error('Failed to schedule from enrollment:', errorCode(schedErr));
+            throw schedErr;
+          }
         }
         router.replace('/(app)');
       }

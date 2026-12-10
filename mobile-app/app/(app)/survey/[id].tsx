@@ -78,7 +78,7 @@ export default function SurveyScreen() {
   const openedAtRef = useRef<string>(new Date().toISOString());
   const firstTouchRef = useRef<Record<string, number>>({});
   const editHistoryRef = useRef<
-    Record<string, { value: any; at: string }[]>
+    Record<string, ({ value: any; at: string } | { length: number; at: string })[]>
   >({});
   const initialVisibleIdsRef = useRef<Set<string>>(new Set());
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -180,24 +180,32 @@ export default function SurveyScreen() {
           )
           .eq('id', id)
           .single();
-        surveyData = sRes.data;
 
         const qRes = await supabase
           .from('questions')
           .select('*')
           .eq('survey_id', id)
           .order('order_index', { ascending: true });
-        qData = qRes.data;
-        qError = qRes.error;
 
-        if (surveyData && qData) {
+        // supabase-js returns network failures as `error` instead of throwing.
+        if (sRes.error || qRes.error || !sRes.data || !qRes.data) {
+          qError = qRes.error ?? sRes.error ?? new Error('Survey not found');
+        } else {
+          surveyData = sRes.data;
+          qData = qRes.data;
           await cacheSurveyData(String(id), { surveyData, questions: qData });
         }
-      } catch {
+      } catch (e) {
+        qError = e;
+      }
+
+      // Offline or the server failed: fall back to the copy saved last time.
+      if (qError) {
         const cached = await getCachedSurveyData(String(id));
         if (cached) {
           surveyData = cached.surveyData;
           qData = cached.questions;
+          qError = null;
         }
       }
 
@@ -258,6 +266,7 @@ export default function SurveyScreen() {
         setQuestions(localizedQuestions);
         setAnswers(initialAnswers);
       } else {
+        setQuestions([]);
         setErrorMsg(t('survey.load_error'));
       }
       setLoading(false);
@@ -272,9 +281,13 @@ export default function SurveyScreen() {
       firstTouchRef.current[questionId] = nowMs;
     }
     const prevHistory = editHistoryRef.current[questionId] || [];
+    // Free text is logged on every keystroke. Keeping full copies would push
+    // the paradata past the database's size limit, so a long answer could
+    // never be saved. For text, record only its length.
+    const at = new Date(nowMs).toISOString();
     editHistoryRef.current[questionId] = [
       ...prevHistory,
-      { value, at: new Date(nowMs).toISOString() },
+      typeof value === 'string' ? { length: value.length, at } : { value, at },
     ];
 
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
@@ -787,7 +800,7 @@ export default function SurveyScreen() {
 
               {visibleQuestions.length === 0 ? (
                 <Text style={[styles.emptyText, { color: colors.inkMuted }]}>
-                  {t('survey.empty')}
+                  {errorMsg ?? t('survey.empty')}
                 </Text>
               ) : (
                 visibleQuestions.map((q, idx) => {

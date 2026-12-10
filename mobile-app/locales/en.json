@@ -75,7 +75,8 @@
     "theme_dark": "Dark",
     "language_label": "Language",
     "signed_out_toast": "Signed out on this device",
-    "withdrawn_toast": "Withdrawn from study"
+    "withdrawn_toast": "Withdrawn from study",
+    "withdraw_failed_toast": "Could not withdraw. Check your connection and try again."
   },
   "chat": {
     "title": "Research Team",

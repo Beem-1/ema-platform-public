@@ -126,14 +126,27 @@ export default function ConsentScreen() {
       participantId = pRow?.id;
     }
     if (participantId) {
-      await supabase
+      const consent = {
+        consent_version: consentVersion || 'v1.0',
+        consented_at: new Date().toISOString(),
+      };
+      let { error: consentError } = await supabase
         .from('participants')
-        .update({
-          timezone: deviceTz,
-          consent_version: consentVersion || 'v1.0',
-          consented_at: new Date().toISOString(),
-        })
+        .update({ ...consent, timezone: deviceTz })
         .eq('id', participantId);
+      // The database rejects timezone names it does not know; the consent
+      // record matters more, so save it without the timezone.
+      if (consentError) {
+        ({ error: consentError } = await supabase
+          .from('participants')
+          .update(consent)
+          .eq('id', participantId));
+      }
+      if (consentError) {
+        setLoading(false);
+        setErrorText(t('consent.error_reg_failed'));
+        return;
+      }
     }
 
     // The code is the participant's sign-in on a new phone: keep it out of the
