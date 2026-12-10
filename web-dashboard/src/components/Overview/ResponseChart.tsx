@@ -25,7 +25,12 @@ export function ResponseChart({ days }: { days: DayBucket[] }) {
   const past = points.filter((p) => !p.isFuture);
   const peak = past.reduce((best, p) => (p.count >= best.count ? p : best), past[0]);
   // Straight segments: smoothing would draw overshoot between daily counts.
-  const line = past.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
+  // Today is still going, so its segment is dashed: a low count today is not a drop.
+  const settled = past.slice(0, -1);
+  const today = past[past.length - 1];
+  const line = settled.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
+  const last = settled[settled.length - 1];
+  const todayLine = last && today ? `M ${last.x} ${last.y} L ${today.x} ${today.y}` : '';
   const hot = hovered !== null ? points[hovered] : null;
   const guide = hot && !hot.isFuture ? hot : peak;
   const tip = hot && hovered !== null ? { pt: hot, prev: hovered > 0 ? points[hovered - 1].count : null } : null;
@@ -53,7 +58,9 @@ export function ResponseChart({ days }: { days: DayBucket[] }) {
             <circle cx={guide.x} cy={guide.y} r="5" fill="var(--primitive-white)" />
           </>
         )}
-        <path d={line} fill="none" stroke="rgba(255, 255, 255, 0.92)" strokeWidth="2.75" strokeLinecap="round" />
+        {line && <path d={line} fill="none" stroke="rgba(255, 255, 255, 0.92)" strokeWidth="2.75" strokeLinecap="round" />}
+        {todayLine && <path d={todayLine} fill="none" stroke="rgba(255, 255, 255, 0.6)" strokeWidth="2.25" strokeLinecap="round" strokeDasharray="2 6" />}
+        {today && <circle cx={today.x} cy={today.y} r="3.5" fill="none" stroke="rgba(255, 255, 255, 0.85)" strokeWidth="1.5" />}
         {points.map((pt, idx) => (
           <g key={idx}>
             <rect
@@ -64,7 +71,7 @@ export function ResponseChart({ days }: { days: DayBucket[] }) {
               fill="transparent"
               style={{ cursor: 'crosshair' }}
               tabIndex={0}
-              aria-label={pt.isFuture ? `${pt.label}: upcoming` : `${pt.label}: ${pt.count} responses`}
+              aria-label={pt.isFuture ? `${pt.label}: upcoming` : `${pt.label}: ${pt.count} responses${pt === today ? ' so far' : ''}`}
               onMouseEnter={() => setHovered(idx)}
               onFocus={() => setHovered(idx)}
               onBlur={() => setHovered(null)}

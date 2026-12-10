@@ -368,40 +368,16 @@ export default function Home() {
             </span>
           </div>
 
-          <div className={styles.gaugeWrap}>
-            <svg viewBox="0 0 140 140" className={styles.gaugeSvg} role="img" aria-label={`Answer rate: ${adherenceStats.rate}%`}>
-              <circle
-                cx="70"
-                cy="70"
-                r="54"
-                fill="none"
-                stroke="var(--surface-border)"
-                strokeWidth="12"
-              />
-              <circle
-                cx="70"
-                cy="70"
-                r="54"
-                fill="none"
-                stroke="var(--primitive-sage-600)"
-                strokeWidth="12"
-                strokeLinecap="round"
-                strokeDasharray={2 * Math.PI * 54}
-                strokeDashoffset={2 * Math.PI * 54 * (1 - adherenceStats.rate / 100)}
-                transform="rotate(-90 70 70)"
-              />
-            </svg>
-            <div className={styles.gaugeCenter}>
-              <span className={`${styles.gaugePct} tabular-nums`}>
-                <NumberFlow value={adherenceStats.rate} suffix="%" />
-              </span>
-              <span className={styles.gaugeLabel}>completed</span>
-            </div>
+          <div className={styles.rateRow}>
+            <span className={`${styles.gaugePct} tabular-nums`}>
+              <NumberFlow value={adherenceStats.rate} suffix="%" />
+            </span>
+            <span className={styles.gaugeLabel}>answered</span>
           </div>
 
           {/* Proportional 3-state bar + exact counts */}
           <div className={styles.meterFooter}>
-            <div className={styles.segmentedBar} aria-hidden="true">
+            <div className={styles.segmentedBar} role="img" aria-label={`Answer rate: ${adherenceStats.rate}%`}>
               {adherenceStats.completedPct > 0 && (
                 <div className={styles.segCompleted} style={{ width: `${adherenceStats.completedPct}%` }} />
               )}

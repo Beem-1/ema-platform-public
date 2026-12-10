@@ -271,13 +271,13 @@ export default function Sidebar() {
                           minWidth="74px"
                           idle={
                             <>
-                              <span>{activeStudy.clinic_code}</span>
+                              <span className={styles.clinicCodeText}>{activeStudy.clinic_code}</span>
                               <Copy size={12} aria-hidden="true" />
                             </>
                           }
                           done={
                             <>
-                              <span>Copied</span>
+                              <span className={styles.clinicCodeText}>Copied</span>
                               <Check size={12} aria-hidden="true" />
                             </>
                           }

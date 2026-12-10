@@ -1242,3 +1242,17 @@
     border-top-color: var(--surface-border-strong);
   }
 }
+
+/* Phones: the study name gets the room; the code chip shrinks to its copy icon */
+@media (max-width: 480px) {
+  .clinicCodeBtn {
+    min-width: 28px;
+    justify-content: center;
+  }
+  .clinicCodeBtn > * {
+    min-width: 0 !important;
+  }
+  .clinicCodeText {
+    display: none;
+  }
+}
