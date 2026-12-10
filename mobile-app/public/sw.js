@@ -1,4 +1,4 @@
-// Service Worker for EMA Surveys PWA - handles push notifications
+// Service Worker for EMA Survey Studio PWA - handles push notifications
 self.addEventListener('push', function (event) {
   let data = { title: 'New Survey Available', body: 'You have a new survey to complete.' };
 
@@ -25,7 +25,7 @@ self.addEventListener('push', function (event) {
 
   event.waitUntil(
     Promise.all([
-      self.registration.showNotification(data.title || 'EMA Surveys', options),
+      self.registration.showNotification(data.title || 'EMA Survey Studio', options),
       self.clients.matchAll({ type: 'window' }).then((clientList) => {
         for (const client of clientList) {
           client.postMessage({ type: 'PUSH_RECEIVED' });
