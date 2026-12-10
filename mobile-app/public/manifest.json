@@ -1,6 +1,6 @@
 {
   "name": "EMA Survey Studio",
-  "short_name": "EMA",
+  "short_name": "EMA Survey",
   "description": "Complete research surveys on the go",
   "start_url": "/",
   "display": "standalone",
