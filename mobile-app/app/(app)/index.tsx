@@ -32,21 +32,15 @@ function TerracottaSelfCard({
   kicker,
   title,
   subtitle,
-  warmStart,
-  warmEnd,
-  onWarm,
-  shadowColor,
   onPress,
 }: {
   kicker: string;
   title: string;
   subtitle: string;
-  warmStart: string;
-  warmEnd: string;
-  onWarm: string;
-  shadowColor: string;
   onPress: () => void;
 }) {
+  const { colors } = useTenantTheme();
+  const { warm: warmStart, warmAlert: warmEnd, onWarm } = colors;
   const gradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   return (
@@ -58,7 +52,7 @@ function TerracottaSelfCard({
         styles.terracottaCard,
         {
           backgroundColor: warmStart,
-          shadowColor,
+          shadowColor: warmEnd,
         },
         Platform.OS === 'web'
           ? ({
@@ -372,11 +366,11 @@ export default function HomeDashboard() {
               {eventSurveys.length > 0 ? (
                 <View style={styles.eventStack}>
                   {eventSurveys.map((s) => {
-                    const label =
-                      i18n.language === 'fi' &&
-                      (s.translations?.fi?.event_label || s.translations?.fi?.title)
+                    const fiLabel =
+                      i18n.language === 'fi'
                         ? s.translations?.fi?.event_label || s.translations?.fi?.title
-                        : s.event_label || s.title || t('dashboard.self_entry');
+                        : undefined;
+                    const label = fiLabel || s.event_label || s.title || t('dashboard.self_entry');
                     const sub =
                       getLocalizedField(s, i18n.language, 'description') ||
                       t('dashboard.self_sub');
@@ -386,10 +380,6 @@ export default function HomeDashboard() {
                         kicker={t('dashboard.self_kicker')}
                         title={label}
                         subtitle={sub}
-                        warmStart={colors.warm}
-                        warmEnd={colors.warmAlert}
-                        onWarm={colors.onWarm}
-                        shadowColor={colors.warmAlert}
                         onPress={() => {
                           if (Platform.OS !== 'web') {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
