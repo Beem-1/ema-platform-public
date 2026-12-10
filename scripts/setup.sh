@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up a new EMA Hub installation on a Supabase project, step by step.
+# Sets up a new EMA Survey Studio installation on a Supabase project, step by step.
 #
 # You need: the Supabase CLI (logged in: `supabase login`), psql, Node.js, and
 # from the Supabase dashboard of a new, empty project:

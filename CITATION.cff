@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use EMA Hub in your research, please cite it as below."
+message: "If you use EMA Survey Studio in your research, please cite it as below."
 type: software
-title: "EMA Hub: open-source ecological momentary assessment for research studies"
+title: "EMA Survey Studio: open-source ecological momentary assessment for research studies"
 authors:
   - family-names: Kallio-Mannila
     given-names: Konsta
 abstract: >-
-  EMA Hub is an open-source platform for ecological momentary assessment
+  EMA Survey Studio is an open-source platform for ecological momentary assessment
   (EMA). Participants answer short questionnaires on their phone, at fixed
   or random times, before and after an event such as a treatment session.
   Researchers design studies, follow participation and export the data from

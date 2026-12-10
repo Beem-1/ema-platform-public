@@ -15,6 +15,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HEX_ALLOWED = new Map([
   ['web-dashboard/src/config/brand.ts', 'brand palette presets are data'],
   ['web-dashboard/src/components/UI/QrCode.tsx', 'QR codes must stay black on white in every theme'],
+  ['web-dashboard/src/components/BrandMark/BrandMark.tsx', 'logo colors are fixed brand artwork'],
+  ['mobile-app/components/BrandMark.tsx', 'logo colors are fixed brand artwork'],
   ['web-dashboard/src/app/tokens.generated.css', 'generated'],
   ['mobile-app/constants/tokens.generated.ts', 'generated'],
 ]);

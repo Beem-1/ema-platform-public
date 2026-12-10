@@ -1,40 +1,26 @@
+import { useId } from 'react';
 
 /**
- * Radial Botanical-Precision Emblem inspired by the CoreFlow sunburst mark.
- * Renders cleanly at any size and inherits color or uses token accents.
+ * EMA Survey Studio logo mark: a checked answer and an open one.
+ * Source artwork: design-tokens/brand/logo-mark.svg. The colors are fixed brand
+ * artwork and do not follow the theme.
  */
-export default function BrandMark({
-  size = 30,
-  color = 'currentColor',
-}: {
-  size?: number;
-  color?: string;
-}) {
-  const rays = Array.from({ length: 20 }, (_, i) => i * 18);
+export default function BrandMark({ size = 30 }: { size?: number }) {
+  const id = useId();
+  const g = `${id}g`, o = `${id}o`, gc = `${id}gc`, oc = `${id}oc`;
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 36 36"
-      fill="none"
-      aria-hidden="true"
-      style={{ flexShrink: 0 }}
-    >
-      <circle cx="18" cy="18" r="17" stroke={color} strokeOpacity="0.16" strokeWidth="1.2" />
-      {rays.map((deg, idx) => (
-        <line
-          key={deg}
-          x1="18"
-          y1={idx % 2 === 0 ? '3.5' : '6'}
-          x2="18"
-          y2="12.5"
-          stroke={color}
-          strokeWidth={idx % 2 === 0 ? '1.6' : '1.15'}
-          strokeLinecap="round"
-          transform={`rotate(${deg} 18 18)`}
-        />
-      ))}
-      <circle cx="18" cy="18" r="3.4" fill="var(--accent-sage)" />
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <defs>
+        <linearGradient id={g} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#2E9B47" /><stop offset="1" stopColor="#B5DB6A" /></linearGradient>
+        <linearGradient id={o} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#F59A2E" /><stop offset="1" stopColor="#E0352B" /></linearGradient>
+        <linearGradient id={gc} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2E9B47" /><stop offset="1" stopColor="#7BC74E" /></linearGradient>
+        <linearGradient id={oc} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#E0352B" /><stop offset="1" stopColor="#F59A2E" /></linearGradient>
+      </defs>
+      <circle cx="6.5" cy="11" r="4.6" stroke={`url(#${gc})`} strokeWidth="2.2" />
+      <path d="M4.4 11.1l1.7 1.8 4.4-4.6" stroke="#2E9B47" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="15" y="7.5" width="20" height="7" rx="3.5" fill={`url(#${g})`} />
+      <circle cx="6.5" cy="25" r="4.6" stroke={`url(#${oc})`} strokeWidth="2.2" />
+      <rect x="15" y="21.5" width="20" height="7" rx="3.5" fill={`url(#${o})`} />
     </svg>
   );
 }

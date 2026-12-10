@@ -18,7 +18,7 @@ export type BrandPalette = {
 export const SCREEN_RADIUS = 38;
 
 export const BRAND = {
-  appName: process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Hub',
+  appName: process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Survey Studio',
   organizationName:
     process.env.EXPO_PUBLIC_BRAND_ORG || 'Research study app',
   privacyBadge:

@@ -19,7 +19,7 @@ import { Button } from '../components/Button';
 import { PressableScale } from '../components/PressableScale';
 import { LangSwitch } from '../components/LangSwitch';
 import { SubtleReveal } from '../components/SubtleReveal';
-import { SunburstMark } from '../components/SunburstMark';
+import { BrandMark } from '../components/BrandMark';
 import { useToast } from '../components/SwipeToast';
 import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
@@ -220,7 +220,7 @@ export default function LoginScreen() {
         {/* Top Bar: Brand Mark + FI/EN Switcher */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
-            <SunburstMark inkColor={colors.ink} sageColor={colors.sage} />
+            <BrandMark />
             <Text style={[styles.brandName, { color: colors.ink }]}>{BRAND.appName}</Text>
           </View>
 

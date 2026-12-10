@@ -161,7 +161,7 @@ export default function Home() {
     return (
       <div className={`bento-card ${styles.welcomeCard}`}>
         <h1 className={styles.staggerItem} style={{ margin: 0, fontSize: 'var(--text-2xl)', '--stagger-delay': '0ms' } as React.CSSProperties}>
-          Welcome to EMA Hub
+          Welcome to EMA Survey Studio
         </h1>
         <p
           className={`prose ${styles.staggerItem}`}
