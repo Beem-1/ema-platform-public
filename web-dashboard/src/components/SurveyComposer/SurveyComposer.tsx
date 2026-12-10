@@ -650,12 +650,18 @@ export default function SurveyComposer({
     }
 
     if (mode === 'edit' && existingSurveyId) {
-      const [off, relink] = await Promise.all([
-        supabase.from('surveys').update({ is_active: false }).eq('id', existingSurveyId),
-        supabase.from('study_protocols').update({ survey_id: surveyRow.id }).eq('survey_id', existingSurveyId),
-      ]);
-      if (off.error || relink.error) {
-        toast(`Saved, but archiving the previous version failed: ${(off.error || relink.error)!.message}`, 'error');
+      // One transaction: archives the old version and moves its schedule rules
+      // and waiting prompts to the new one. It refuses if the old version was
+      // already replaced (another tab), so only one version stays active.
+      const { error: revErr } = await supabase.rpc('publish_survey_revision', {
+        p_old_survey_id: existingSurveyId,
+        p_new_survey_id: surveyRow.id,
+      });
+      if (revErr) {
+        await supabase.from('surveys').delete().eq('id', surveyRow.id);
+        toast(`Could not publish the revision: ${revErr.message}`, 'error');
+        setSaving(false);
+        return;
       }
     }
 
