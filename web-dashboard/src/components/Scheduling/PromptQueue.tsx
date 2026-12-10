@@ -74,9 +74,16 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
         return;
       }
     }
-    setSavingEdit(true);
     const nextTrigger = zonedToDate(editDate, editTime);
+    if (Number.isNaN(nextTrigger.getTime())) {
+      toast('Enter a valid date and time.', 'error');
+      return;
+    }
+    setSavingEdit(true);
     const nextExpires = movedExpiry(editingSchedule.trigger_time, editingSchedule.expires_at, nextTrigger, editingSchedule.expiry_minutes);
+    // The push scheduler only sends pending rows: a sent or missed prompt moved
+    // to a new time has to become pending again, or it is never delivered.
+    const reopen = editingSchedule.status === 'sent' || editingSchedule.status === 'missed';
 
     const { error } = await supabase
       .from('schedules')
@@ -87,6 +94,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
         recurrence: editRecurrence,
         window_start: editWindowStart ? `${editWindowStart}:00` : null,
         window_end: editWindowEnd ? `${editWindowEnd}:00` : null,
+        ...(reopen ? { status: 'pending' } : {}),
       })
       .eq('id', editingSchedule.id);
 

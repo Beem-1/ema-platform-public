@@ -11,6 +11,7 @@ import SurveyComposer, {
 export default function EditSurveyPage() {
   const { id } = useParams();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [studyId, setStudyId] = useState<string | null>(null);
   const [initialData, setInitialData] = useState<{
     title_en: string;
@@ -29,14 +30,21 @@ export default function EditSurveyPage() {
         setLoading(false);
         return;
       }
-      const { data: s } = await supabase.from('surveys').select('*').eq('id', id).single();
-      const { data: qs } = await supabase
+      const { data: s, error: sError } = await supabase.from('surveys').select('*').eq('id', id).maybeSingle();
+      const { data: qs, error: qError } = await supabase
         .from('questions')
         .select('*')
         .eq('survey_id', id)
         .order('order_index', { ascending: true });
 
-      if (s) {
+      // Opening the editor without the real questions would let a publish
+      // replace the survey with an empty one.
+      if (sError || qError) {
+        setLoadError('Could not load the survey. Check your connection and reload the page.');
+      } else if (s && !s.is_active) {
+        // Publishing from an old version would leave two active versions.
+        setLoadError('This is an archived version. Open the latest version of the survey to edit it.');
+      } else if (s) {
         setStudyId(s.study_id);
         setInitialData({
           title_en: s.title || '',
@@ -58,6 +66,14 @@ export default function EditSurveyPage() {
     return (
       <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
         Loading survey studio...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="bento-card" role="alert" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+        {loadError}
       </div>
     );
   }
