@@ -19,7 +19,7 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../../../utils/participantStorage';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../../utils/haptics';
@@ -77,8 +77,9 @@ export default function SurveyScreen() {
 
   const openedAtRef = useRef<string>(new Date().toISOString());
   const firstTouchRef = useRef<Record<string, number>>({});
+  // Per question: how many times it was set, and the last 10 values.
   const editHistoryRef = useRef<
-    Record<string, { value: any; at: string }[]>
+    Record<string, { count: number; last: { value: any; at: string }[] }>
   >({});
   const initialVisibleIdsRef = useRef<Set<string>>(new Set());
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -127,10 +128,6 @@ export default function SurveyScreen() {
   }, [handleCloseSurvey]);
 
   useEffect(() => {
-    setErrorMsg((prev) => (prev ? null : prev));
-  }, [answers]);
-
-  useEffect(() => {
     clearTimers();
     setErrorMsg(null);
     setSubmitState('idle');
@@ -142,6 +139,24 @@ export default function SurveyScreen() {
 
     async function fetchQuestions() {
       setLoading(true);
+
+      // Start loading the survey while the schedule status is checked.
+      const networkLoad = Promise.all([
+        supabase
+          .from('surveys')
+          .select(
+            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode)'
+          )
+          .eq('id', id)
+          .single(),
+        supabase
+          .from('questions')
+          .select('*')
+          .eq('survey_id', id)
+          .order('order_index', { ascending: true }),
+      ]);
+      // Awaited below; this only keeps an early return from leaving it unhandled.
+      networkLoad.catch(() => {});
 
       if (scheduleId) {
         try {
@@ -173,25 +188,13 @@ export default function SurveyScreen() {
       let qError: any = null;
 
       try {
-        const sRes = await supabase
-          .from('surveys')
-          .select(
-            'title, description, version, study_id, translations, trigger_type, studies(schedule_mode)'
-          )
-          .eq('id', id)
-          .single();
+        const [sRes, qRes] = await networkLoad;
         surveyData = sRes.data;
-
-        const qRes = await supabase
-          .from('questions')
-          .select('*')
-          .eq('survey_id', id)
-          .order('order_index', { ascending: true });
         qData = qRes.data;
         qError = qRes.error;
 
         if (surveyData && qData) {
-          await cacheSurveyData(String(id), { surveyData, questions: qData });
+          void cacheSurveyData(String(id), { surveyData, questions: qData });
         }
       } catch {
         const cached = await getCachedSurveyData(String(id));
@@ -271,12 +274,12 @@ export default function SurveyScreen() {
     if (!firstTouchRef.current[questionId]) {
       firstTouchRef.current[questionId] = nowMs;
     }
-    const prevHistory = editHistoryRef.current[questionId] || [];
-    editHistoryRef.current[questionId] = [
-      ...prevHistory,
-      { value, at: new Date(nowMs).toISOString() },
-    ];
+    const history = (editHistoryRef.current[questionId] ??= { count: 0, last: [] });
+    history.count += 1;
+    history.last.push({ value, at: new Date(nowMs).toISOString() });
+    if (history.last.length > 10) history.last.shift();
 
+    setErrorMsg(null);
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
   };
 
@@ -373,7 +376,7 @@ export default function SurveyScreen() {
       Object.keys(answers)
         .filter((qId) => visibleIds.has(qId) && answers[qId] !== undefined && answers[qId] !== null && answers[qId] !== '')
         .map((qId) => {
-          const history = editHistoryRef.current[qId] || [];
+          const history = editHistoryRef.current[qId] ?? { count: 0, last: [] };
           const firstTouch = firstTouchRef.current[qId];
           return {
             participant_id: participantId,
@@ -387,15 +390,15 @@ export default function SurveyScreen() {
               duration_ms: firstTouch ? Math.max(0, submittedMs - firstTouch) : null,
               tz_offset_minutes: tzOffsetMin,
               survey_version: surveyVersion,
-              edit_count: Math.max(0, history.length - 1),
-              edit_history: history.slice(-10),
+              edit_count: Math.max(0, history.count - 1),
+              edit_history: [...history.last],
             },
           };
         });
 
 
     let savedOffline = false;
-    const participantId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const participantId = await getParticipantId().catch(() => null);
     const job = {
       payload: buildPayload(participantId),
       scheduleId: scheduleId ? scheduleId.toString() : null,

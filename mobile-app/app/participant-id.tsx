@@ -14,6 +14,7 @@ import { supabase } from '../utils/supabase';
 import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { registerWebPush } from '../utils/webPush';
 import { BRAND } from '../constants/brand';
+import { saveParticipant } from '../utils/participantStorage';
 import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function ParticipantIdScreen() {
@@ -89,21 +90,11 @@ export default function ParticipantIdScreen() {
     }
 
     try {
-      await AsyncStorage.setItem('participant_code', data.access_code);
-      await AsyncStorage.setItem('participant_id', data.id);
+      await saveParticipant(data.id, data.access_code);
       await AsyncStorage.removeItem(PENDING_CODE_KEY);
 
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        localStorage.setItem('participant_id', data.id);
-      }
-
-      if (Platform.OS === 'web') {
-        await registerWebPush();
-      }
-
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+      if (Platform.OS === 'web') await registerWebPush();
+      else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
       const mode = (data as any)?.studies?.schedule_mode || 'enrollment';
       if (mode === 'anchor_event') {

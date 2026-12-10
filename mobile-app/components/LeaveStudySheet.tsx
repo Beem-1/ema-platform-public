@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getParticipantId } from '../utils/participantStorage';
 import { useRouter } from 'expo-router';
 import * as Haptics from '../utils/haptics';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +47,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     onClose();
     // Send answers still waiting for a connection before they are deleted.
     await syncOfflineQueue().catch(() => {});
-    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const pId = await getParticipantId().catch(() => null);
     await clearParticipantDevice(pId);
     showToast(toastText);
     router.replace('/login');
@@ -68,7 +68,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     try {
       // Answers given before withdrawing are sent first, so none arrive after it.
       await syncOfflineQueue().catch(() => {});
-      const pId = await AsyncStorage.getItem('participant_id');
+      const pId = await getParticipantId();
       const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
       const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
       if (pId) {
