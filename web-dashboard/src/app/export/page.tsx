@@ -154,6 +154,7 @@ export default function ExportPage() {
   const [includeTest, setIncludeTest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [previewData, setPreviewData] = useState<{
     answers: string;
     answerCount: number;
@@ -171,13 +172,16 @@ export default function ExportPage() {
       try {
         const res = await buildStudyExport(activeStudy.id, includeTest);
         if (!active) return;
+        setPreviewFailed(false);
         setPreviewData({
           answers: res.answers,
           answerCount: res.answerCount,
           participantCount: res.participantCount,
         });
       } catch {
-        if (active) setPreviewData(null);
+        if (!active) return;
+        setPreviewData(null);
+        setPreviewFailed(true);
       } finally {
         if (active) setPreviewLoading(false);
       }
@@ -412,6 +416,10 @@ export default function ExportPage() {
         {previewLoading ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Building live preview...
+          </div>
+        ) : previewFailed ? (
+          <div role="alert" style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
+            Could not build the preview. Check your connection and reload the page.
           </div>
         ) : parsedPreview.rows.length === 0 ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
