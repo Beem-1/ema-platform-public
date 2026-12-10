@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -15,14 +15,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { Text } from '../../components/AppText';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
+import { TabScreenHeader } from '../../components/TabScreenHeader';
 import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { TopScrollFade } from '../../components/TopScrollFade';
-import { formatDate, formatTime } from '../../utils/format';
+import { formatCount, formatDate, formatTime } from '../../utils/format';
 import { getLocalizedField } from '../../utils/i18n';
 import { useHomeSurveys } from '../../hooks/useHomeSurveys';
 import { useHomeWebSignals } from '../../hooks/useHomeWebSignals';
-import { BRAND } from '../../constants/brand';
+import { BRAND, FONT } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
 import { DimmedContent } from '../../constants/motion';
 import ReminderSetup from '../../components/ReminderSetup';
@@ -176,31 +177,23 @@ export default function HomeDashboard() {
     fetchSurveys(true);
   }, [fetchSurveys]);
 
-  const greetingText = useMemo(() => {
-    const h = new Date().getHours();
-    if (h < 12) return t('dashboard.greeting_morning');
-    if (h < 18) return t('dashboard.greeting_afternoon');
-    return t('dashboard.greeting_evening');
-  }, [t]);
-
-  const fmtCount = (n: number) =>
-    new Intl.NumberFormat(i18n.language === 'fi' ? 'fi-FI' : 'en-US').format(n);
-
-  const segmentOptions = useMemo(
-    () =>
-      [
-        {
-          key: 'pending',
-          label: `${t('dashboard.tab_pending')} (${fmtCount(pendingSurveys.length)})`,
-        },
-        {
-          key: 'completed',
-          label: `${t('dashboard.tab_completed')} (${fmtCount(completedSurveys.length)})`,
-        },
-      ] as const,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, i18n.language, pendingSurveys.length, completedSurveys.length]
+  const hour = new Date().getHours();
+  const greetingText = t(
+    hour < 12 ? 'dashboard.greeting_morning' : hour < 18 ? 'dashboard.greeting_afternoon' : 'dashboard.greeting_evening'
   );
+
+  const fmtCount = (n: number) => formatCount(n, i18n.language);
+
+  const segmentOptions = [
+    {
+      key: 'pending',
+      label: `${t('dashboard.tab_pending')} (${fmtCount(pendingSurveys.length)})`,
+    },
+    {
+      key: 'completed',
+      label: `${t('dashboard.tab_completed')} (${fmtCount(completedSurveys.length)})`,
+    },
+  ] as const;
 
   const currentDataset = activeTab === 'pending' ? pendingSurveys : completedSurveys;
 
@@ -335,49 +328,16 @@ export default function HomeDashboard() {
           ListHeaderComponent={
             <View style={styles.headerStack}>
               {/* Editorial Header */}
-              <View style={styles.edHeader}>
-                <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
-                    {participantCode
-                      ? t('dashboard.participant_kicker', { code: participantCode })
-                      : t('dashboard.participant_anon')}
-                  </Text>
-                  <Text style={[styles.edGreeting, { color: colors.ink }]}>
-                    {greetingText}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.edSub,
-                      { color: colors.inkMuted, fontVariant: ['tabular-nums'] },
-                    ]}
-                  >
-                    {t('dashboard.progress', {
-                      done: fmtCount(completedSurveys.length),
-                      open: fmtCount(pendingSurveys.length),
-                    })}
-                  </Text>
-                </View>
-
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('dashboard.account')}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setLeaveSheetOpen(true);
-                  }}
-                  contentStyle={[
-                    styles.leavePill,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.leavePillText, { color: colors.inkSecondary }]}>
-                    {t('dashboard.leave_pill')}
-                  </Text>
-                </PressableScale>
-              </View>
+              <TabScreenHeader
+                participantCode={participantCode}
+                title={greetingText}
+                subtitle={t('dashboard.progress', {
+                  done: fmtCount(completedSurveys.length),
+                  open: fmtCount(pendingSurveys.length),
+                })}
+                onLeave={() => setLeaveSheetOpen(true)}
+                subtitleStyle={{ fontVariant: ['tabular-nums'] }}
+              />
 
               {pendingSyncCount > 0 ? (
                 <Banner
@@ -512,50 +472,6 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 4,
   },
-  edHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingTop: 4,
-  },
-  edHeaderLeft: {
-    flex: 1,
-    minWidth: 0,
-  },
-  participantKicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
-  },
-  edGreeting: {
-    fontSize: 30,
-    fontWeight: '700',
-    letterSpacing: -0.9,
-    lineHeight: 33,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },
-  edSub: {
-    marginTop: 6,
-    fontSize: 13.5,
-    lineHeight: 19,
-  },
-  leavePill: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    borderRadius: BRAND.radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  leavePillText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -615,14 +531,14 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     opacity: 0.92,
     marginBottom: 4,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   terracottaTitle: {
     fontSize: 18,
     fontWeight: '700',
     letterSpacing: -0.35,
     lineHeight: 22,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   terracottaSub: {
     fontSize: 13,
@@ -663,7 +579,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.28,
     lineHeight: 21,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   statusBadge: {
     paddingVertical: 4,

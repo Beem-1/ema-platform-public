@@ -24,7 +24,7 @@ import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
 import { saveParticipant } from '../utils/participantStorage';
 import { extractStudyCode, isPlausibleCode } from '../utils/studyCode';
-import { BRAND } from '../constants/brand';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT } from '../constants/motion';
 
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     fontSize: BRAND.fontSize.xl,
     fontWeight: '700',
     letterSpacing: -0.4,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },  card: {
     padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 34,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   subtitle: {
     fontSize: 15,
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 1.3,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   codeActions: {
     flexDirection: 'row',

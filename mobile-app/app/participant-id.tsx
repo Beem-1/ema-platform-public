@@ -13,8 +13,8 @@ import { useToast } from '../components/SwipeToast';
 import { supabase } from '../utils/supabase';
 import { PENDING_CODE_KEY } from '../utils/clearLocalData';
 import { registerWebPush } from '../utils/webPush';
-import { BRAND } from '../constants/brand';
 import { saveParticipant } from '../utils/participantStorage';
+import { BRAND, FONT } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 
 export default function ParticipantIdScreen() {
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   backPill: {
     minHeight: 34,
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
+    fontFamily: FONT.display,
   },
   idBox: {
     paddingVertical: 18,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '700',
     letterSpacing: 2.6,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
+    fontFamily: FONT.mono,
   },
   subtitle: {
     fontSize: 13.5,
