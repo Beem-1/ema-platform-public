@@ -20,6 +20,7 @@ import { PressableScale } from '../components/PressableScale';
 import { LangSwitch } from '../components/LangSwitch';
 import { SubtleReveal } from '../components/SubtleReveal';
 import { BrandMark } from '../components/BrandMark';
+import { Wordmark } from '../components/Wordmark';
 import { useToast } from '../components/SwipeToast';
 import { supabase, anonymousUserForCodeEntry } from '../utils/supabase';
 import { registerWebPush } from '../utils/webPush';
@@ -221,7 +222,7 @@ export default function LoginScreen() {
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <BrandMark />
-            <Text style={[styles.brandName, { color: colors.ink }]}>{BRAND.appName}</Text>
+            <Wordmark color={colors.ink} />
           </View>
 
           <LangSwitch />
@@ -397,12 +398,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: BRAND.space[3],
   },
-  brandName: {
-    fontSize: BRAND.fontSize.xl,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
-  },  card: {
+  card: {
     padding: BRAND.space[6],
     borderRadius: BRAND.radius.card,
     borderWidth: 1,
