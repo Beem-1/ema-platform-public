@@ -125,6 +125,43 @@ its owner), add surveys and the protocol, write the participant texts
 accounts on the `researchers` list can create studies; anyone else sees a
 study only after its owner adds them.
 
+## Billing for a hosted installation
+
+An installation can charge research groups for access. Billing is off by
+default: without it there are no plans or limits, and the researchers list
+decides who can create studies. With billing on, an account with an active
+plan creates studies itself. Each plan limits the number of studies and the
+participants per study; test participants do not count. When a plan ends, the
+account keeps its studies and data but takes no new participants and creates
+no studies. Accounts on the researchers list stay unlimited.
+
+Payments run on Stripe, which also handles card details, invoices, VAT and
+cancellations. Everything can be tried in Stripe's test mode first.
+
+1. **Stripe:** create a product with a recurring price for each plan, and a
+   Payment Link for each price (after payment, redirect to your dashboard's
+   `/account` page). Turn on the customer portal and copy its login link.
+2. **Webhook:** add an endpoint for
+   `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook` with the
+   events `checkout.session.completed` and `customer.subscription.created`,
+   `.updated` and `.deleted`. Copy its signing secret.
+3. **Function:** create a restricted Stripe key that can only read
+   subscriptions, then:
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=<restricted key> STRIPE_WEBHOOK_SECRET=<signing secret>
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+4. **Plans and switch** (SQL editor):
+   ```sql
+   insert into public.plans (id, name, description, max_studies, max_participants, stripe_price_id, payment_link_url, sort_order)
+   values ('group', 'Research group', 'For one research group', 3, 200, 'price_...', 'https://buy.stripe.com/...', 1);
+   update public.billing_settings set enabled = true, customer_portal_url = 'https://billing.stripe.com/p/login/...';
+   ```
+
+Researchers then choose a plan under **Sign out → Plan and billing** in the
+dashboard. The webhook checks every request's Stripe signature and reads the
+subscription back from Stripe, so a forged or repeated event changes nothing.
+
 ## Documents for ethics review and data protection
 
 `docs/legal/` has templates: a privacy notice for participants, a data

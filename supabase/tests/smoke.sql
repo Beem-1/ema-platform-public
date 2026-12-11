@@ -57,7 +57,8 @@ select pg_temp.check(not exists (
       'schedule_pre_intervention', 'schedule_post_intervention', 'schedule_from_enrollment',
       'create_study', 'study_team', 'add_study_member', 'log_audit_event',
       'erase_participant', 'close_study', 'reopen_study', 'publish_survey_revision',
-      'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed'])
+      'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed',
+      'billing_status'])
 ), 'signed-in users can run only the functions the apps call');
 
 -- Another lab creates its own study --------------------------------------------------------
@@ -823,6 +824,118 @@ exception when raise_exception then
 when insufficient_privilege then
   raise notice 'ok: the purge cannot be run from the API';
 end $$;
+reset role;
+
+-- Billing (hosted installations) -----------------------------------------------------------
+-- Everything above ran with billing off: no limits, nobody pays.
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+select pg_temp.check((public.billing_status()->>'enabled')::boolean = false, 'billing is off by default');
+do $$ begin
+  perform 1 from public.subscriptions;
+  raise exception 'FAILED: a researcher read the subscriptions table';
+exception when insufficient_privilege then
+  raise notice 'ok: subscriptions are not readable through the API';
+end $$;
+reset role;
+
+update public.billing_settings set enabled = true, customer_portal_url = 'https://billing.example.org/portal';
+insert into public.plans (id, name, max_studies, max_participants, stripe_price_id, payment_link_url)
+values ('small', 'Small', 1, 2, 'price_small', 'https://buy.example.org/small');
+insert into auth.users (id, email) values ('99000000-0000-0000-0000-000000000001', 'payer@example.org');
+insert into auth.users (id, is_anonymous) values
+  ('99000000-0000-0000-0000-0000000000a1', true),
+  ('99000000-0000-0000-0000-0000000000a2', true),
+  ('99000000-0000-0000-0000-0000000000a3', true);
+
+-- Without a subscription: no studies
+select pg_temp.as_user('99000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select pg_temp.check((public.billing_status()->>'active')::boolean = false
+  and json_array_length(public.billing_status()->'plans') = 1, 'an account without a plan sees the plans to choose from');
+do $$ begin
+  perform public.create_study('Paid study', 'PAID-STUDY-1');
+  raise exception 'FAILED: an account without a plan created a study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  if sqlerrm not like 'Choose a plan%' then raise exception 'FAILED: wrong message: %', sqlerrm; end if;
+  raise notice 'ok: an account without a plan is asked to choose one';
+end $$;
+reset role;
+
+-- With an active plan: studies up to the plan's limit, billed to the account
+insert into public.subscriptions (user_id, plan_id, status, stripe_customer_id, stripe_subscription_id)
+values ('99000000-0000-0000-0000-000000000001', 'small', 'active', 'cus_test', 'sub_test');
+select pg_temp.as_user('99000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select pg_temp.check((select count(*) from public.create_study('Paid study', 'PAID-STUDY-1')) = 1, 'an account with a plan creates a study');
+select pg_temp.check((select billing_user_id from public.studies where clinic_code = 'PAID-STUDY-1') = auth.uid(), 'the study is billed to its creator');
+select pg_temp.check((public.billing_status()->>'studies_used')::int = 1, 'the account page counts the study');
+do $$ begin
+  perform public.create_study('Second study', 'PAID-STUDY-2');
+  raise exception 'FAILED: an account exceeded its plan''s studies';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a plan limits the number of studies';
+end $$;
+reset role;
+
+-- Participants up to the plan's limit; test participants do not count
+select pg_temp.as_user('99000000-0000-0000-0000-0000000000a1');
+set local role authenticated;
+select public.register_anonymous_participant('PAID-STUDY-1', '99000000-0000-0000-0000-0000000000a1', 'en');
+reset role;
+select pg_temp.as_user('99000000-0000-0000-0000-0000000000a2');
+set local role authenticated;
+select public.register_anonymous_participant('PAID-STUDY-1', '99000000-0000-0000-0000-0000000000a2', 'en');
+reset role;
+select pg_temp.as_user('99000000-0000-0000-0000-0000000000a3');
+set local role authenticated;
+do $$ begin
+  perform public.register_anonymous_participant('PAID-STUDY-1', '99000000-0000-0000-0000-0000000000a3', 'en');
+  raise exception 'FAILED: a study exceeded its plan''s participants';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a plan limits each study''s participants';
+end $$;
+reset role;
+select pg_temp.as_user('99000000-0000-0000-0000-000000000001');
+set local role authenticated;
+insert into public.participants (study_id, is_test)
+select id, true from public.studies where clinic_code = 'PAID-STUDY-1';
+select pg_temp.check((select count(*) from public.participants where is_test) = 1, 'test participants do not count toward the limit');
+reset role;
+
+-- A cancelled plan keeps the data but takes no new participants or studies
+update public.plans set max_participants = 100, max_studies = 10 where id = 'small';
+update public.subscriptions set status = 'canceled' where user_id = '99000000-0000-0000-0000-000000000001';
+select pg_temp.as_user('99000000-0000-0000-0000-0000000000a3');
+set local role authenticated;
+do $$ begin
+  perform public.register_anonymous_participant('PAID-STUDY-1', '99000000-0000-0000-0000-0000000000a3', 'en');
+  raise exception 'FAILED: a cancelled plan took a new participant';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a cancelled plan takes no new participants';
+end $$;
+reset role;
+select pg_temp.as_user('99000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select pg_temp.check((select count(*) from public.participants where not coalesce(is_test, false)) = 2, 'the cancelled account still sees its participants');
+do $$ begin
+  perform public.create_study('After cancel', 'PAID-STUDY-3');
+  raise exception 'FAILED: a cancelled plan created a study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a cancelled plan creates no studies';
+end $$;
+reset role;
+
+-- Accounts on the researchers list stay unlimited with billing on
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+select pg_temp.check((select count(*) from public.create_study('Operator study', 'OPERATOR-STUDY-1')) = 1, 'an account on the researchers list needs no plan');
+select pg_temp.check((public.billing_status()->>'unlimited')::boolean, 'the account page shows it as unlimited');
 reset role;
 
 rollback;
