@@ -363,12 +363,13 @@ export default function ParticipantsPage() {
       </header>
 
       {activeStudy && (
-        <div style={{ marginBottom: 'var(--space-5)' }}>
+        <div className={styles.studyPathWrap}>
           <StudyPath
             studyId={activeStudy.id}
             scheduleMode={activeStudy.schedule_mode}
             refreshKey={`${participants.length}-${sentCount}`}
             currentHref="/participants"
+            hideOnPhoneWhenDone
             renderNext={(next) =>
               next.key === 'follow' || (next.key === 'send' && participants.some(isSchedulable)) ? (
                 <SendGuide

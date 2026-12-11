@@ -15,6 +15,8 @@ interface StudyPathViewProps {
   stepsOnly?: boolean;
   /** Replaces the "Next" line; return null to keep the default one. */
   renderNext?: (next: NextStepInfo) => ReactNode;
+  /** Hide the card on phones once every step is done, so the page's own content comes first. */
+  hideOnPhoneWhenDone?: boolean;
 }
 
 const CURRENT: Record<NextStepInfo['key'], PathStep['key']> = {
@@ -25,12 +27,15 @@ const CURRENT: Record<NextStepInfo['key'], PathStep['key']> = {
   follow: 'answers',
 };
 
-export function StudyPathView({ path, currentHref, stepsOnly, renderNext }: StudyPathViewProps) {
+export function StudyPathView({ path, currentHref, stepsOnly, renderNext, hideOnPhoneWhenDone }: StudyPathViewProps) {
   if (!path) return <div className={`${styles.card} ${stepsOnly ? styles.loadingShort : styles.loading}`} aria-hidden="true" />;
   const { steps, next } = path;
 
   return (
-    <nav className={styles.card} aria-label="Study steps">
+    <nav
+      className={`${styles.card} ${hideOnPhoneWhenDone && steps.every((s) => s.done) ? styles.doneOnPhone : ''}`}
+      aria-label="Study steps"
+    >
       <ol className={styles.steps}>
         {steps.map((step, index) => (
           <li key={step.key}>

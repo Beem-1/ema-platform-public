@@ -240,21 +240,21 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         >
           {/* Left Botanical Sage Institutional Showcase Card */}
           <div
+            className="auth-hero"
             style={{
               borderRadius: 'var(--radius-xl)',
-              padding: 'var(--space-12)',
               color: 'var(--primitive-white)',
               background:
                 'var(--gradient-hero)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              minHeight: '440px',
               boxShadow: 'var(--shadow)',
             }}
           >
             <div>
               <div
+                className="auth-hero-extra"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -295,6 +295,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             </div>
 
             <div
+              className="auth-hero-extra"
               style={{
                 marginTop: 'var(--space-10)',
                 padding: 'var(--space-4) var(--space-5)',

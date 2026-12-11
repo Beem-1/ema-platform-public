@@ -797,3 +797,19 @@ textarea:focus-visible,
     justify-content: flex-end;
   }
 }
+
+/* Sign-in showcase: full card on wide screens, a short header on phones so the form is on the first screen */
+.auth-hero {
+  padding: var(--space-12);
+  min-height: 440px;
+}
+
+@media (max-width: 640px) {
+  .auth-hero {
+    padding: var(--space-6);
+    min-height: 0;
+  }
+  .auth-hero-extra {
+    display: none !important;
+  }
+}

@@ -270,3 +270,8 @@
     white-space: nowrap;
   }
 }
+
+/* Margin on the card itself, so a card hidden on phones leaves no gap */
+.studyPathWrap > * {
+  margin-bottom: var(--space-5);
+}
