@@ -29,15 +29,31 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
   const [texts, setTexts] = useState<Texts>({});
   const [lang, setLang] = useState<'fi' | 'en'>('fi');
   const [saving, setSaving] = useState(false);
+  // Saving replaces all texts at once, so it waits until they have loaded:
+  // otherwise empty fields would overwrite the saved texts.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loaded = loadedFor === studyId;
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     supabase
       .from('studies')
       .select('participant_texts')
       .eq('id', studyId)
       .maybeSingle()
-      .then(({ data }) => setTexts((data?.participant_texts as Texts) ?? {}));
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setMessage({ text: 'Could not load the texts. Reload the page to try again.', error: true });
+          return;
+        }
+        setTexts((data?.participant_texts as Texts) ?? {});
+        setLoadedFor(studyId);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [studyId]);
 
   const set = (key: string, value: string) =>
@@ -123,7 +139,7 @@ export default function StudyTexts({ studyId }: { studyId: string }) {
         </label>
       ))}
 
-      <button className="btn btn-primary" onClick={save} disabled={saving}>
+      <button className="btn btn-primary" onClick={save} disabled={saving || !loaded}>
         <Save size={16} /> {saving ? 'Saving...' : 'Save texts'}
       </button>
       {message && (

@@ -42,7 +42,7 @@ import { logAudit } from '@/utils/audit';
 import { computeAdherence } from '@/utils/adherence';
 import { fetchAll } from '@/utils/fetchAll';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
-import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
+import { getErrorMessage, type ParticipantRow, type ScheduleRow, type ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
 
 export default function ParticipantsPage() {
@@ -70,6 +70,10 @@ export default function ParticipantsPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // True when schedules or answers failed to load: nobody is then flagged for
+  // a reminder, instead of everyone looking inactive.
+  const [adherenceFailed, setAdherenceFailed] = useState(false);
+  const latestFetch = useRef(0);
   const [sendOpen, setSendOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'study' | 'test' | 'at_risk' | 'inactive_48h'>(() => {
@@ -88,6 +92,9 @@ export default function ParticipantsPage() {
 
   const fetchParticipants = useCallback(async () => {
     if (!activeStudy) return;
+    const request = ++latestFetch.current;
+    // A slower response for a previously selected study must not overwrite this one.
+    const stale = () => request !== latestFetch.current;
     setLoading(true);
     const [pRes, sRes] = await Promise.all([
       supabase
@@ -98,6 +105,7 @@ export default function ParticipantsPage() {
       supabase.from('surveys').select('id').eq('study_id', activeStudy.id),
     ]);
 
+    if (stale()) return;
     if (pRes.error) {
       console.error('Error fetching participants:', pRes.error);
       toast(`Could not load participants: ${pRes.error.message}`, 'error');
@@ -106,7 +114,12 @@ export default function ParticipantsPage() {
     setParticipants(pList);
 
     const surveyIds = ((sRes.data || []) as { id: string }[]).map((s) => s.id);
-    if (surveyIds.length > 0 && pList.length > 0) {
+    setAdherenceFailed(!!sRes.error);
+    if (sRes.error) {
+      toast(`Could not load adherence data: ${sRes.error.message}`, 'error');
+      setSchedules([]);
+      setResponses([]);
+    } else if (surveyIds.length > 0 && pList.length > 0) {
       try {
         // Paged: a long study easily passes the 1000-row limit, which would skew adherence and last activity.
         const [sch, resp] = await Promise.all([
@@ -127,10 +140,13 @@ export default function ParticipantsPage() {
               .range(from, to)
           ),
         ]);
+        if (stale()) return;
         setSchedules(sch);
         setResponses(resp);
       } catch (e) {
-        toast(`Could not load adherence data: ${(e as Error).message}`, 'error');
+        if (stale()) return;
+        setAdherenceFailed(true);
+        toast(`Could not load adherence data: ${getErrorMessage(e)}`, 'error');
         setSchedules([]);
         setResponses([]);
       }
@@ -151,19 +167,21 @@ export default function ParticipantsPage() {
         return;
       }
       await fetchParticipants();
+      // A selection from another study must not be acted on here.
+      if (!cancelled) setSelectedIds(new Set());
     }
-    if (!cancelled) void load();
+    void load();
     return () => {
       cancelled = true;
     };
   }, [activeStudy, fetchParticipants]);
 
   const adherenceByParticipant = useMemo(
-    () => computeAdherence(participants, schedules, responses, referenceNow),
-    [participants, schedules, responses, referenceNow]
+    () => computeAdherence(adherenceFailed ? [] : participants, schedules, responses, referenceNow),
+    [adherenceFailed, participants, schedules, responses, referenceNow]
   );
 
-  const [reminderText, setReminderText] = useState(() =>
+  const [reminderText, setReminderText] = useState(
     'Hi! Just a friendly check-in: you have a few open surveys waiting. It only takes a minute whenever you have time. Thank you for taking part!'
   );
   const [sendingReminder, setSendingReminder] = useState(false);
@@ -211,6 +229,7 @@ export default function ParticipantsPage() {
       return true;
     });
   }, [participants, filterMode, searchQuery, adherenceByParticipant]);
+  const schedulableFiltered = useMemo(() => filteredParticipants.filter(isSchedulable), [filteredParticipants]);
 
   const generateAccessCode = async () => {
     if (!activeStudy) return toast('Select an active study first.', 'error');
@@ -302,14 +321,15 @@ export default function ParticipantsPage() {
   };
 
   const toggleArchive = async (p: ParticipantRow) => {
-    const next = p.status === 'archived' ? 'active' : 'archived';
+    // Restoring someone who had withdrawn must not make them active again.
+    const next = p.status === 'archived' ? (p.withdrawn_at ? 'withdrawn' : 'active') : 'archived';
     const { error } = await supabase.from('participants').update({ status: next }).eq('id', p.id);
     if (error) {
       toast(`Could not update ${p.access_code}: ${error.message}`, 'error');
       return;
     }
     await logAudit(activeStudy?.id, next === 'archived' ? 'Participant archived' : 'Participant restored');
-    toast(next === 'archived' ? `${p.access_code} archived. Its place is free and answers are kept.` : `${p.access_code} reactivated.`, 'success');
+    toast(next === 'archived' ? `${p.access_code} archived. Its place is free and answers are kept.` : next === 'withdrawn' ? `${p.access_code} restored. It stays withdrawn.` : `${p.access_code} reactivated.`, 'success');
     fetchParticipants();
   };
 
@@ -344,20 +364,21 @@ export default function ParticipantsPage() {
       </header>
 
       {activeStudy && (
-        <div style={{ marginBottom: 'var(--space-5)' }}>
+        <div className={styles.studyPathWrap}>
           <StudyPath
             studyId={activeStudy.id}
             scheduleMode={activeStudy.schedule_mode}
             refreshKey={`${participants.length}-${sentCount}`}
             currentHref="/participants"
+            hideOnPhoneWhenDone
             renderNext={(next) =>
               next.key === 'follow' || (next.key === 'send' && participants.some(isSchedulable)) ? (
                 <SendGuide
                   kind={next.key === 'send' ? 'send' : activeStudy.schedule_mode === 'manual' ? 'manual' : 'auto'}
                   selectedCount={selectedIds.size}
-                  selectableCount={filteredParticipants.filter(isSchedulable).length}
+                  selectableCount={schedulableFiltered.length}
                   responsesHref={next.key === 'follow' ? next.href : undefined}
-                  onSelectAll={() => setSelectedIds(new Set(filteredParticipants.filter(isSchedulable).map((p) => p.id)))}
+                  onSelectAll={() => setSelectedIds(new Set(schedulableFiltered.map((p) => p.id)))}
                   onSend={() => setSendOpen(true)}
                 />
               ) : null

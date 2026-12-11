@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../utils/supabase';
-import { getOfflineQueueCount, syncOfflineQueue } from '../utils/offlineQueue';
+import { getOfflineQueueCount, getQueuedScheduleIds, syncOfflineQueue } from '../utils/offlineQueue';
 import { syncLocalNotificationsAndTimezone } from './usePushNotifications';
 
 const byTriggerDesc = (a: any, b: any) =>
@@ -33,6 +33,7 @@ export function useHomeSurveys() {
 
       const syncRes = await syncOfflineQueue();
       const syncCount = syncRes.remaining ?? (await getOfflineQueueCount());
+      const queuedScheduleIds = await getQueuedScheduleIds();
       const pId = await AsyncStorage.getItem('participant_id');
       const pCode = await AsyncStorage.getItem('participant_code');
       if (stale()) return;
@@ -41,11 +42,14 @@ export function useHomeSurveys() {
 
       if (!pId) return finish();
 
-      const { data: pRow } = await supabase
+      const { data: pRow, error: pError } = await supabase
         .from('participants')
         .select('study_id, studies(schedule_mode)')
         .eq('id', pId)
         .maybeSingle();
+      // Offline or a server error: keep what is already on screen rather than
+      // showing "no surveys". supabase-js reports these as `error`.
+      if (pError || !pRow?.study_id || stale()) return finish();
 
       const studyId = pRow?.study_id;
       const studyRel = (pRow as any)?.studies;
@@ -56,13 +60,17 @@ export function useHomeSurveys() {
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
-      if (studyId) surveysQuery = surveysQuery.eq('study_id', studyId);
+      surveysQuery = surveysQuery.eq('study_id', studyId);
 
-      const [{ data: activeSurveys }, { data: responsesData }, { data: scheduleData }] = await Promise.all([
+      const [surveysRes, responsesRes, schedulesRes] = await Promise.all([
         surveysQuery,
         supabase.from('responses').select('survey_id, created_at').eq('participant_id', pId),
         supabase.from('schedules').select('*, surveys(*)').eq('participant_id', pId),
       ]);
+      if (surveysRes.error || responsesRes.error || schedulesRes.error || stale()) return finish();
+      const activeSurveys = surveysRes.data;
+      const responsesData = responsesRes.data;
+      const scheduleData = schedulesRes.data;
       if (stale()) return;
 
       if (scheduleData) syncLocalNotificationsAndTimezone(scheduleData, pId);
@@ -83,7 +91,11 @@ export function useHomeSurveys() {
       for (const sch of scheduleData || []) {
         if (!sch.surveys?.is_active) continue;
 
-        if ((sch.status === 'pending' || sch.status === 'sent') && sch.expires_at && new Date(sch.expires_at).getTime() < now) {
+        // Answered offline and waiting to sync: show it as done, so it is
+        // neither answered twice nor marked missed.
+        const status = queuedScheduleIds.has(sch.id) ? 'completed' : sch.status;
+
+        if ((status === 'pending' || status === 'sent') && sch.expires_at && new Date(sch.expires_at).getTime() < now) {
           expiredIds.push(sch.id);
           continue;
         }
@@ -93,14 +105,14 @@ export function useHomeSurveys() {
           schedule_id: sch.id,
           trigger_time: sch.trigger_time,
           expires_at: sch.expires_at || null,
-          status: sch.status,
+          status,
         };
 
-        if (sch.status === 'completed') {
+        if (status === 'completed') {
           completed.push(item);
-        } else if (sch.status === 'sent' || sch.status === 'pending') {
+        } else if (status === 'sent' || status === 'pending') {
           const triggerMs = new Date(sch.trigger_time).getTime();
-          if (sch.status === 'sent' || triggerMs <= bufferEnd) {
+          if (status === 'sent' || triggerMs <= bufferEnd) {
             // One card per survey: keep the most recent prompt.
             const prev = pendingBySurvey[item.id];
             if (!prev || new Date(item.trigger_time) > new Date(prev.trigger_time)) pendingBySurvey[item.id] = item;

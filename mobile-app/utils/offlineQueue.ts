@@ -39,6 +39,19 @@ type JobSteps = Pick<OfflineJob, 'payload' | 'scheduleId' | 'participantId' | 'i
  * so calling it again after a failure continues where it stopped instead of
  * re-inserting responses.
  */
+/**
+ * A database error can carry the rejected row (participant id, answers).
+ * Log only its code so nothing identifying reaches the console.
+ */
+export function errorCode(e: unknown): string {
+  if (e && typeof e === 'object') {
+    const { code, name } = e as { code?: unknown; name?: unknown };
+    if (typeof code === 'string' && code) return code;
+    if (typeof name === 'string' && name) return name;
+  }
+  return 'unknown';
+}
+
 export async function runJob(job: JobSteps, sessionDate: string): Promise<void> {
   const done = (job.done ??= {});
 
@@ -53,7 +66,13 @@ export async function runJob(job: JobSteps, sessionDate: string): Promise<void> 
 
   if (job.scheduleId) {
     const { error } = await supabase.from('schedules').update({ status: 'completed' }).eq('id', job.scheduleId);
-    if (error) throw error;
+    if (error) {
+      // The answers are already saved. If the prompt was closed (marked
+      // missed) meanwhile, the database refuses the status change; retrying
+      // can never succeed, so treat the job as done.
+      const { data } = await supabase.from('schedules').select('status').eq('id', job.scheduleId).maybeSingle();
+      if (data?.status !== 'missed' && data?.status !== 'completed') throw error;
+    }
   }
 
   if (job.isAcuteExperience) {
@@ -61,9 +80,20 @@ export async function runJob(job: JobSteps, sessionDate: string): Promise<void> 
       p_participant_id: job.participantId || null,
       p_session_date: sessionDate,
     });
-    if (error) console.error('Failed to trigger post-intervention schedule', error);
+    if (error) console.error('Failed to trigger post-intervention schedule', errorCode(error));
   }
 }
+
+/** Prompts whose answers are waiting in the offline queue. */
+export const getQueuedScheduleIds = async (): Promise<Set<string>> => {
+  try {
+    const raw = await AsyncStorage.getItem(QUEUE_KEY);
+    const queue: OfflineJob[] = raw ? JSON.parse(raw) : [];
+    return new Set(queue.map((j) => j.scheduleId).filter((id): id is string => !!id));
+  } catch {
+    return new Set();
+  }
+};
 
 export const getOfflineQueueCount = async (): Promise<number> => {
   try {
@@ -146,7 +176,7 @@ export const syncOfflineQueue = async (): Promise<{ synced: number; remaining: n
         succeededIds.add(job.id);
         synced++;
       } catch (e) {
-        console.error('Offline sync failed for a queued answer after retries', e);
+        console.error('Offline sync failed for a queued answer after retries', errorCode(e));
         progress.set(job.id, job.done);
       }
     }
@@ -161,7 +191,7 @@ export const syncOfflineQueue = async (): Promise<{ synced: number; remaining: n
     remaining = remainingQueue.length;
     await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(remainingQueue));
   } catch (e) {
-    console.error('Failed to process offline queue', e);
+    console.error('Failed to process offline queue', errorCode(e));
   } finally {
     isSyncing = false;
   }

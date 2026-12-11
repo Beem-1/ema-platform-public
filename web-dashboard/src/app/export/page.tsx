@@ -11,7 +11,8 @@ import {
   Eye,
 } from 'lucide-react';
 import { useStudy } from '@/components/StudyContext/StudyContext';
-import { buildStudyExport, downloadCsv } from '@/utils/exportStudy';
+import { buildStudyExport, downloadCsv, downloadText } from '@/utils/exportStudy';
+import { getErrorMessage } from '@/types/ema';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
@@ -24,17 +25,6 @@ function slug(s: string) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'study'
   );
-}
-
-function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }
 
 /** Single-pass RFC-4180 CSV parser for the live preview table (handles quoted commas & newlines) */
@@ -154,6 +144,7 @@ export default function ExportPage() {
   const [includeTest, setIncludeTest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [previewData, setPreviewData] = useState<{
     answers: string;
     answerCount: number;
@@ -171,13 +162,16 @@ export default function ExportPage() {
       try {
         const res = await buildStudyExport(activeStudy.id, includeTest);
         if (!active) return;
+        setPreviewFailed(false);
         setPreviewData({
           answers: res.answers,
           answerCount: res.answerCount,
           participantCount: res.participantCount,
         });
       } catch {
-        if (active) setPreviewData(null);
+        if (!active) return;
+        setPreviewData(null);
+        setPreviewFailed(true);
       } finally {
         if (active) setPreviewLoading(false);
       }
@@ -228,7 +222,7 @@ export default function ExportPage() {
         'success'
       );
     } catch (e) {
-      toast(`Export failed: ${e instanceof Error ? e.message : String(e)}`, 'error');
+      toast(`Export failed: ${getErrorMessage(e)}`, 'error');
     }
     setBusy(false);
   };
@@ -412,6 +406,10 @@ export default function ExportPage() {
         {previewLoading ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
             Building live preview...
+          </div>
+        ) : previewFailed ? (
+          <div role="alert" style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
+            Could not build the preview. Check your connection and reload the page.
           </div>
         ) : parsedPreview.rows.length === 0 ? (
           <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>

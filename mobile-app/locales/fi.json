@@ -75,7 +75,8 @@
     "theme_dark": "Tumma",
     "language_label": "Kieli",
     "signed_out_toast": "Kirjauduttu ulos tältä laitteelta",
-    "withdrawn_toast": "Tutkimukseen osallistuminen keskeytetty"
+    "withdrawn_toast": "Tutkimukseen osallistuminen keskeytetty",
+    "withdraw_failed_toast": "Keskeyttäminen ei onnistunut. Tarkista verkkoyhteys ja yritä uudelleen."
   },
   "chat": {
     "title": "Tutkimusryhmä",

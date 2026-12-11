@@ -2,7 +2,7 @@
   "login": {
     "kicker": "EMA HUB · 100% ANONYMOUS",
     "welcome": "Join Study",
-    "subtitle": "Enter your clinic join code or personal participant ID. Zero email, name, or phone number collected.",
+    "subtitle": "Enter your clinic join code or personal participant ID. We never ask for your name, email or phone number.",
     "label": "Study code or participant ID",
     "placeholder": "CODE",
     "paste": "Paste",
@@ -75,7 +75,8 @@
     "theme_dark": "Dark",
     "language_label": "Language",
     "signed_out_toast": "Signed out on this device",
-    "withdrawn_toast": "Withdrawn from study"
+    "withdrawn_toast": "Withdrawn from study",
+    "withdraw_failed_toast": "Could not withdraw. Check your connection and try again."
   },
   "chat": {
     "title": "Research Team",

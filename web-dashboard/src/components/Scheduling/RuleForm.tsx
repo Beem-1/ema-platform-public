@@ -362,7 +362,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
 
           {/* Everything chosen, including what is folded away. */}
           <p className={styles.summary} aria-live="polite">
-            {[summary.when, summary.repeat, summary.time, summary.expiry ?? 'No time limit'].map((part) => part).join(' · ')}
+            {[summary.when, summary.repeat, summary.time, summary.expiry ?? 'No time limit'].join(' · ')}
           </p>
 
           <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>

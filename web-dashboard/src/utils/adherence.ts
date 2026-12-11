@@ -49,7 +49,9 @@ export function computeAdherence(
     const lastResponseAt = latestRespByP.get(p.id) || null;
     const hoursSinceLast = (now - new Date(lastResponseAt ?? p.created_at).getTime()) / 3600_000;
     const inactive48h = !p.is_test && p.status !== 'completed' && p.status !== 'archived' && hoursSinceLast >= 48;
-    const atRisk = !p.is_test && (missed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
+    // Withdrawn, finished or archived participants must never get reminders.
+    const ongoing = p.status !== 'withdrawn' && p.status !== 'completed' && p.status !== 'archived';
+    const atRisk = !p.is_test && ongoing && (missed >= 2 || inactive48h || (due >= 2 && rate !== null && rate < 50));
     map.set(p.id, { completed, due, missed, rate, lastResponseAt, inactive48h, atRisk });
   }
   return map;

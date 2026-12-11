@@ -42,9 +42,17 @@ export default function ProtocolBuilder() {
     async function loadData() {
       if (!id) return;
 
-      const { data: study } = await supabase.from('studies').select('*').eq('id', id).single();
+      const [{ data: study }, { data: surveysData }, { data: rulesData }] = await Promise.all([
+        supabase.from('studies').select('*').eq('id', id).single(),
+        supabase.from('surveys').select('*').eq('study_id', id).eq('is_active', true).order('created_at'),
+        supabase
+          .from('study_protocols')
+          .select('*, surveys(title)')
+          .eq('study_id', id)
+          .order('offset_days', { ascending: true }),
+      ]);
       if (study) {
-        const mode = (study.schedule_mode as 'enrollment' | 'anchor_event' | 'manual') || 'enrollment';
+        const mode = (study.schedule_mode as ScheduleMode) || 'enrollment';
         setProtocolName(study.name);
         setClinicCode(study.clinic_code || '');
         setScheduleMode(mode);
@@ -52,20 +60,7 @@ export default function ProtocolBuilder() {
         setActiveStudy(study);
       }
 
-      const { data: surveysData } = await supabase
-        .from('surveys')
-        .select('*')
-        .eq('study_id', id)
-        .eq('is_active', true)
-        .order('created_at');
       if (surveysData) setSurveys(surveysData);
-
-      const { data: rulesData } = await supabase
-        .from('study_protocols')
-        .select('*, surveys(title)')
-        .eq('study_id', id)
-        .order('offset_days', { ascending: true });
-
       if (rulesData) setRules(rulesData);
       setLoading(false);
     }
@@ -73,7 +68,7 @@ export default function ProtocolBuilder() {
   }, [id, setActiveStudy]);
 
   const handleSaveScheduleMode = async (
-    nextMode: 'enrollment' | 'anchor_event' | 'manual',
+    nextMode: ScheduleMode,
     nextAnchor: string
   ) => {
     const { data: updated, error } = await supabase
@@ -166,7 +161,7 @@ export default function ProtocolBuilder() {
                   className="ema-select"
                   value={scheduleMode}
                   onChange={(e) => {
-                    const next = e.target.value as 'enrollment' | 'anchor_event' | 'manual';
+                    const next = e.target.value as ScheduleMode;
                     handleSaveScheduleMode(next, anchorLabel);
                   }}
                 >

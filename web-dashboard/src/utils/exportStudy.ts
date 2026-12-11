@@ -1,6 +1,7 @@
 import { supabase } from '@/utils/supabase';
 import { answeredAt, daysBetweenDates, localDate } from './studyTime';
 import { csvCell } from './csv';
+import { fetchAll } from './fetchAll';
 
 // Universal EMA Study Data Export:
 // 1. answers.csv — long-format answers with study_day (from enrollment, in the participant's local
@@ -9,21 +10,6 @@ import { csvCell } from './csv';
 // 3. compliance.csv — per-participant adherence summary ready for Methods/Results reporting
 
 type Row = Record<string, unknown>;
-
-const PAGE = 1000;
-
-async function fetchAll<T>(
-  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await build(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    if (data && data.length > PAGE) throw new Error('the server ignored paging; export stopped');
-    rows.push(...(data ?? []));
-    if (!data || data.length < PAGE) return rows;
-  }
-}
 
 interface Question {
   id: string;
@@ -98,7 +84,7 @@ interface Response {
   created_at: string;
 }
 
-export function toCsv(header: string[], rows: Row[]): string {
+function toCsv(header: string[], rows: Row[]): string {
   return (
     '\uFEFF' +
     [header.join(','), ...rows.map((r) => header.map((h) => csvCell(r[h])).join(','))].join('\r\n') +
@@ -106,8 +92,8 @@ export function toCsv(header: string[], rows: Row[]): string {
   );
 }
 
-export function downloadCsv(filename: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+export function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
@@ -115,6 +101,10 @@ export function downloadCsv(filename: string, csv: string) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadCsv(filename: string, csv: string) {
+  downloadText(filename, csv, 'text/csv;charset=utf-8');
 }
 
 function singleOptionIndex(q: Question, value: string): number | null {
@@ -164,68 +154,72 @@ export interface StudyExport {
 }
 
 export async function buildStudyExport(studyId: string, includeTest: boolean): Promise<StudyExport> {
-  const surveys = await fetchAll<Survey>((a, b) =>
-    supabase
-      .from('surveys')
-      .select('id, title, is_active, trigger_type')
-      .eq('study_id', studyId)
-      .order('created_at')
-      .range(a, b)
-  );
+  // Surveys and participants are independent; the rest only need the survey ids.
+  const [surveys, allParticipants] = await Promise.all([
+    fetchAll<Survey>((a, b) =>
+      supabase
+        .from('surveys')
+        .select('id, title, is_active, trigger_type')
+        .eq('study_id', studyId)
+        .order('created_at')
+        .range(a, b)
+    ),
+    fetchAll<Participant>((a, b) =>
+      supabase
+        .from('participants')
+        .select(
+          'id, access_code, is_test, language, timezone, consent_version, estimated_session_date, actual_session_date, created_at'
+        )
+        .eq('study_id', studyId)
+        .order('created_at')
+        .range(a, b)
+    ),
+  ]);
   const surveyIds = surveys.map((s) => s.id);
   const surveyById = new Map(surveys.map((s) => [s.id, s]));
 
-  const questions = surveyIds.length
-    ? await fetchAll<Question>((a, b) =>
-        supabase
-          .from('questions')
-          .select('id, survey_id, question_type, text, options, order_index, translations')
-          .in('survey_id', surveyIds)
-          .order('survey_id')
-          .order('order_index')
-          .range(a, b)
-      )
-    : [];
+  const [questions, schedules, responses] = surveyIds.length
+    ? await Promise.all([
+        fetchAll<Question>((a, b) =>
+          supabase
+            .from('questions')
+            .select('id, survey_id, question_type, text, options, order_index, translations')
+            .in('survey_id', surveyIds)
+            .order('survey_id')
+            .order('order_index')
+            .range(a, b)
+        ),
+        fetchAll<Schedule>((a, b) =>
+          supabase
+            .from('schedules')
+            .select('id, participant_id, survey_id, trigger_time, status')
+            .in('survey_id', surveyIds)
+            .order('trigger_time')
+            // trigger_time is not unique (many prompts share 09:00): without a
+            // tiebreaker, rows repeat or go missing between pages.
+            .order('id')
+            .range(a, b)
+        ),
+        fetchAll<Response>((a, b) =>
+          supabase
+            .from('responses')
+            .select('id, participant_id, survey_id, question_id, schedule_id, answer_value, paradata, created_at')
+            .in('survey_id', surveyIds)
+            .order('created_at')
+            .order('id')
+            .range(a, b)
+        ),
+      ])
+    : [[], [], []];
   const questionById = new Map(questions.map((q) => [q.id, q]));
-
-  let participants = await fetchAll<Participant>((a, b) =>
-    supabase
-      .from('participants')
-      .select(
-        'id, access_code, is_test, language, timezone, consent_version, estimated_session_date, actual_session_date, created_at'
-      )
-      .eq('study_id', studyId)
-      .order('created_at')
-      .range(a, b)
-  );
-  if (!includeTest) participants = participants.filter((p) => !p.is_test);
+  const participants = includeTest ? allParticipants : allParticipants.filter((p) => !p.is_test);
   const participantById = new Map(participants.map((p) => [p.id, p]));
-
-  const schedules = surveyIds.length
-    ? await fetchAll<Schedule>((a, b) =>
-        supabase
-          .from('schedules')
-          .select('id, participant_id, survey_id, trigger_time, status')
-          .in('survey_id', surveyIds)
-          .order('trigger_time')
-          .range(a, b)
-      )
-    : [];
   const scheduleById = new Map(schedules.map((sc) => [sc.id, sc]));
 
-  const responses = surveyIds.length
-    ? await fetchAll<Response>((a, b) =>
-        supabase
-          .from('responses')
-          .select('id, participant_id, survey_id, question_id, schedule_id, answer_value, paradata, created_at')
-          .in('survey_id', surveyIds)
-          .order('created_at')
-          .order('id')
-          .range(a, b)
-      )
-    : [];
-
   const latenciesByParticipant = new Map<string, number[]>();
+  // One latency per answered prompt, not per answer row: otherwise longer
+  // surveys would weigh more in the median.
+  const latencyCounted = new Set<string>();
 
   const answerRows: Row[] = [];
   for (const r of responses) {
@@ -249,7 +243,8 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
         ? Math.max(0, Math.round((Date.parse(answered) - Date.parse(sch.trigger_time)) / 1000))
         : null;
 
-    if (latencySec !== null) {
+    if (latencySec !== null && r.schedule_id && !latencyCounted.has(r.schedule_id)) {
+      latencyCounted.add(r.schedule_id);
       const list = latenciesByParticipant.get(p.id) || [];
       list.push(latencySec);
       latenciesByParticipant.set(p.id, list);
