@@ -208,6 +208,9 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
           .select('id, participant_id, survey_id, trigger_time, status')
           .in('survey_id', surveyIds)
           .order('trigger_time')
+          // trigger_time is not unique (many prompts share 09:00): without a
+          // tiebreaker, rows repeat or go missing between pages.
+          .order('id')
           .range(a, b)
       )
     : [];
@@ -226,6 +229,9 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
     : [];
 
   const latenciesByParticipant = new Map<string, number[]>();
+  // One latency per answered prompt, not per answer row: otherwise longer
+  // surveys would weigh more in the median.
+  const latencyCounted = new Set<string>();
 
   const answerRows: Row[] = [];
   for (const r of responses) {
@@ -249,7 +255,8 @@ export async function buildStudyExport(studyId: string, includeTest: boolean): P
         ? Math.max(0, Math.round((Date.parse(answered) - Date.parse(sch.trigger_time)) / 1000))
         : null;
 
-    if (latencySec !== null) {
+    if (latencySec !== null && r.schedule_id && !latencyCounted.has(r.schedule_id)) {
+      latencyCounted.add(r.schedule_id);
       const list = latenciesByParticipant.get(p.id) || [];
       list.push(latencySec);
       latenciesByParticipant.set(p.id, list);
