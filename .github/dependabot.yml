@@ -1,24 +1,36 @@
-# Weekly pull requests for dependency updates; security fixes come as soon as
-# an advisory is published.
+# Dependency updates: one pull request a month per part of the project with
+# the minor and patch updates grouped together. Major versions are skipped:
+# they usually need code changes and are done by hand. Security fixes come
+# as soon as an advisory is published (Settings → Code security → Dependabot
+# security updates).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /mobile-app
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
-      expo:
-        patterns: ['expo', 'expo-*', '@expo/*', 'react-native', 'react-native-*']
+      minor-and-patch:
+        update-types: ['minor', 'patch']
   - package-ecosystem: npm
     directory: /web-dashboard
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
-      next:
-        patterns: ['next', 'eslint-config-next', 'react', 'react-dom']
+      minor-and-patch:
+        update-types: ['minor', 'patch']
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

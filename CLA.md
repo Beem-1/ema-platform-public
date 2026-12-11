@@ -1,9 +1,9 @@
-# EMA Hub Contributor Licence Agreement
+# EMA Survey Studio Contributor Licence Agreement
 
 This agreement is between you ("you") and Konsta Kallio-Mannila, the
-copyright holder of EMA Hub, and anyone to whom it assigns its rights in
-EMA Hub (together "the maintainer"). It covers every contribution you
-submit to the EMA Hub project, now or later: code, documentation, designs or
+copyright holder of EMA Survey Studio (formerly EMA Survey Studio), and anyone to whom it assigns its rights in
+EMA Survey Studio (together "the maintainer"). It covers every contribution you
+submit to the EMA Survey Studio project, now or later: code, documentation, designs or
 other material ("contributions").
 
 1. **You keep your copyright.** You remain the owner of the copyright in your
@@ -21,7 +21,7 @@ other material ("contributions").
    royalty-free, irrevocable patent licence to make, use, sell, offer to sell,
    import and otherwise transfer your contributions, for any patent claims
    you can license that your contribution necessarily infringes, alone or in
-   combination with EMA Hub.
+   combination with EMA Survey Studio.
 
 4. **Your contributions are yours to give.** Each contribution is your own
    original work, or you have the right to submit it under this agreement.
@@ -29,7 +29,7 @@ other material ("contributions").
    permission to contribute, or it has waived those rights.
 
 5. **The project stays open.** Every contribution the maintainer accepts
-   into EMA Hub's public repository remains available there under the GNU
+   into EMA Survey Studio's public repository remains available there under the GNU
    Affero General Public License v3.0 or a later version.
 
 6. **No warranty.** You provide your contributions "as is", without
