@@ -1598,7 +1598,7 @@ export default function SurveyComposer({
         open={jsonOpen}
         onClose={() => setJsonOpen(false)}
         title="Import Questionnaire JSON"
-        subtitle="Paste an EMA Hub survey specification."
+        subtitle="Paste an EMA Survey Studio survey specification."
         maxWidth="560px"
       >
         <textarea

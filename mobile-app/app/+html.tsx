@@ -203,7 +203,7 @@ export default function Root({ children }: PropsWithChildren) {
         {/* PWA Meta Tags */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="EMA Surveys" />
+        <meta name="apple-mobile-web-app-title" content="EMA Survey" />
         <meta name="theme-color" id="meta-theme-color" content={BRAND.colors.canvas} />
         <meta name="mobile-web-app-capable" content="yes" />
 

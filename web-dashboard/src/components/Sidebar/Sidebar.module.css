@@ -72,14 +72,6 @@
   transition-duration: var(--duration-press-in);
 }
 
-.brandName {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: var(--tracking-h2);
-  line-height: 1.1;
-}
-
 .studySelectorPill {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-# EMA Hub
+# EMA Survey Studio
 
 Open-source ecological momentary assessment (EMA) for research studies.
 Participants answer short questionnaires on their phone, at fixed or random
@@ -129,7 +129,7 @@ study only after its owner adds them.
 
 `docs/legal/` has templates: a privacy notice for participants, a data
 processing agreement and sub-processor list for a hosted installation, and a
-security overview of how EMA Hub protects data.
+security overview of how EMA Survey Studio protects data.
 
 ## A public demo on a free Supabase project
 
@@ -172,9 +172,9 @@ GitHub Actions runs the type checks, both builds, the database and unit
 tests, a type check of the notification function and a secret scan on every
 pull request.
 
-## Citing EMA Hub
+## Citing EMA Survey Studio
 
-If you use EMA Hub in a study, please cite it. GitHub's **Cite this
+If you use EMA Survey Studio in a study, please cite it. GitHub's **Cite this
 repository** button (from [`CITATION.cff`](CITATION.cff)) gives the reference
 in APA and BibTeX. Each release also has a DOI on Zenodo.
 
@@ -182,7 +182,7 @@ in APA and BibTeX. Each release also has a DOI on Zenodo.
 
 Copyright © 2026 Konsta Kallio-Mannila.
 
-EMA Hub is free software under the [GNU Affero General Public License v3.0](LICENSE).
+EMA Survey Studio is free software under the [GNU Affero General Public License v3.0](LICENSE).
 If you run a modified version as a service for others, you must offer them
 its source code. Commercial licences are available from the copyright holder
 for uses the AGPL does not suit.

@@ -20,7 +20,7 @@ Before your first pull request can be merged, we ask you to agree to the
 [Contributor Licence Agreement](CLA.md) by adding this line to the pull
 request's description:
 
-> I have read the EMA Hub Contributor Licence Agreement (CLA.md) and agree to its terms for this and my future contributions.
+> I have read the EMA Survey Studio Contributor Licence Agreement (CLA.md) and agree to its terms for this and my future contributions.
 
-The agreement lets the project keep offering EMA Hub under the AGPL and
+The agreement lets the project keep offering EMA Survey Studio under the AGPL and
 under commercial licences. You keep the copyright of your contribution.

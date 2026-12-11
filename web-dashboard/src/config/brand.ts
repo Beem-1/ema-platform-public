@@ -1,7 +1,7 @@
 /**
  * Branding of the researcher dashboard.
  *
- * When deploying EMA Hub for a university, hospital, or research group,
+ * When deploying EMA Survey Studio for a university, hospital, or research group,
  * edit this single file (or set NEXT_PUBLIC_BRAND_* environment variables)
  * to rebrand the entire Researcher Dashboard in minutes.
  */
@@ -56,7 +56,7 @@ const activePresetId =
   (process.env.NEXT_PUBLIC_BRAND_PRESET as BrandPresetId) || 'botanical-sage';
 
 export const brand = {
-  appName: process.env.NEXT_PUBLIC_BRAND_NAME || 'EMA Hub',
+  appName: process.env.NEXT_PUBLIC_BRAND_NAME || 'EMA Survey Studio',
   organizationName:
     process.env.NEXT_PUBLIC_BRAND_ORG || 'Research Survey Platform',
   departmentBadge:

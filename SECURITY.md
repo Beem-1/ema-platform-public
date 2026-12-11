@@ -1,6 +1,6 @@
 # Security
 
-EMA Hub stores research data about people, often health data. Please report
+EMA Survey Studio stores research data about people, often health data. Please report
 security issues privately, not in a public issue.
 
 - Use GitHub's **Report a vulnerability** button on this repository

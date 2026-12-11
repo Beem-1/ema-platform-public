@@ -8,6 +8,7 @@ import { Copy, Check, AlertTriangle, HelpCircle, Search, ChevronDown, ChevronRig
 import { supabase } from '@/utils/supabase';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import BrandMark from '@/components/BrandMark/BrandMark';
+import Wordmark from '@/components/BrandMark/Wordmark';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import HelpCenter from './HelpCenter';
 import { useUnreadMessages } from '@/components/Messaging/useUnreadMessages';
@@ -17,7 +18,6 @@ import { MenuRoot, MenuTrigger, MenuContent, MenuItem } from '@/components/UI/Ac
 import { SelectField } from '@/components/UI/SelectField';
 import { Tooltip } from '@/components/UI/Tooltip';
 import { CommandPalette, triggerCommandPalette, COMMAND_PALETTE_STATE_EVENT } from '@/components/UI/CommandPalette';
-import { brand } from '@/config/brand';
 import { DEFAULT_SETTINGS, applyVisualSettings, loadResearcherSettings, saveResearcherSettings, type ResearcherSettings } from '@/utils/userSettings';
 import { primaryNavItems, governanceNavItems, navIcons, getBreadcrumbs } from './nav';
 import { SettingsPopover } from './SettingsPopover';
@@ -201,7 +201,7 @@ export default function Sidebar() {
   const brandLink = (
     <Link href="/" className={styles.brandLink}>
       <BrandMark size={30} />
-      <span className={styles.brandName}>{brand.appName}</span>
+      <Wordmark />
     </Link>
   );
   const breadcrumbBar = breadcrumbs && (

@@ -8,7 +8,7 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const tenantSlug = process.env.TENANT_SLUG || 'ema-hub';
-  const appName = process.env.APP_NAME || process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Hub';
+  const appName = process.env.APP_NAME || process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Survey Studio';
   const bundleId = process.env.BUNDLE_ID || 'org.example.emahub';
 
   return {
@@ -31,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: bundleId,
       adaptiveIcon: {
-        backgroundColor: '#E6F4FE',
+        backgroundColor: '#FFFFFF',
         foregroundImage: './assets/images/android-icon-foreground.png',
         backgroundImage: './assets/images/android-icon-background.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
