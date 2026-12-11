@@ -1,10 +1,10 @@
 # EMA Survey Studio Contributor Licence Agreement
 
 This agreement is between you ("you") and Konsta Kallio-Mannila, the
-copyright holder of EMA Survey Studio (formerly EMA Survey Studio), and anyone to whom it assigns its rights in
-EMA Survey Studio (together "the maintainer"). It covers every contribution you
-submit to the EMA Survey Studio project, now or later: code, documentation, designs or
-other material ("contributions").
+copyright holder of EMA Survey Studio (formerly EMA Hub), and anyone to whom
+it assigns its rights in EMA Survey Studio (together "the maintainer"). It
+covers every contribution you submit to the EMA Survey Studio project, now or
+later: code, documentation, designs or other material ("contributions").
 
 1. **You keep your copyright.** You remain the owner of the copyright in your
    contributions.
