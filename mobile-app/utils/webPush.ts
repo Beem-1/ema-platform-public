@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../utils/supabase';
+import { errorCode } from './offlineQueue';
 
 // The public half of the web push key pair; the push scheduler holds the
 // private half. Set at build time (netlify.toml / .env).
@@ -55,9 +56,9 @@ export async function registerWebPush() {
       p_subscription: subscriptionJSON,
     });
     if (error) {
-      console.error('Failed to save web push subscription:', error);
+      console.error('Failed to save web push subscription:', errorCode(error));
     }
   } catch (err) {
-    console.error('Failed to register web push:', err);
+    console.error('Failed to register web push:', errorCode(err));
   }
 }

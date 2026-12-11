@@ -65,28 +65,33 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    try {
-      // Answers given before withdrawing are sent first, so none arrive after it.
-      await syncOfflineQueue().catch(() => {});
-      const pId = await AsyncStorage.getItem('participant_id');
-      const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
-      const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
-      if (pId) {
-        await supabase
-          .from('participants')
-          .update({
-            status: 'withdrawn',
-            withdrawal_reason: reasonText ? reasonText.slice(0, 1000) : null,
-            withdrawn_at: new Date().toISOString(),
-          })
-          .eq('id', pId);
-      }
-    } catch {
-      // Non-fatal: still let participant leave cleanly
-    } finally {
-      setWithdrawing(false);
-      await performLocalSignOut(t('dashboard.withdrawn_toast'));
+    // Answers given before withdrawing are sent first, so none arrive after it.
+    await syncOfflineQueue().catch(() => {});
+    const pId = await AsyncStorage.getItem('participant_id').catch(() => null);
+    const reasonParts = [selectedReason, customReason.trim()].filter(Boolean);
+    const reasonText = reasonParts.length > 0 ? reasonParts.join(' — ') : null;
+    let failed = false;
+    if (pId) {
+      // supabase-js reports failures as `error`; it does not throw.
+      const { error } = await supabase
+        .from('participants')
+        .update({
+          status: 'withdrawn',
+          withdrawal_reason: reasonText ? reasonText.slice(0, 1000) : null,
+          withdrawn_at: new Date().toISOString(),
+        })
+        .eq('id', pId)
+        .then((r) => r, (e) => ({ error: e }));
+      failed = !!error;
     }
+    setWithdrawing(false);
+    if (failed) {
+      // Do not wipe the device: the server would still treat them as active
+      // and keep sending prompts.
+      showToast(t('dashboard.withdraw_failed_toast'));
+      return;
+    }
+    await performLocalSignOut(t('dashboard.withdrawn_toast'));
   };
 
   const themeOptions: { key: ThemePreference; label: string }[] = [
