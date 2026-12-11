@@ -4,7 +4,7 @@ A starting point for the privacy notice participants read in the app before
 joining (Articles 13 and 14 GDPR). Fill in the bracketed parts, remove what
 does not apply, and paste the result into the dashboard: Protocols → your
 study → Participant texts → Privacy notice. The parts about the app describe
-how EMA Hub works.
+how EMA Survey Studio works.
 
 ---
 

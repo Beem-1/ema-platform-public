@@ -1,4 +1,4 @@
-# Sub-processors of the hosted EMA Hub service
+# Sub-processors of the hosted EMA Survey Studio service
 
 Template list for the hosted service; check each entry against the
 installation and the providers' current terms before using it.

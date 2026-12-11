@@ -7,9 +7,9 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
  *   APP_NAME="My Study" TENANT_SLUG=my-study BUNDLE_ID=org.example.mystudy npx expo prebuild
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const tenantSlug = process.env.TENANT_SLUG || 'ema-hub';
+  const tenantSlug = process.env.TENANT_SLUG || 'ema-survey-studio';
   const appName = process.env.APP_NAME || process.env.EXPO_PUBLIC_BRAND_NAME || 'EMA Survey Studio';
-  const bundleId = process.env.BUNDLE_ID || 'org.example.emahub';
+  const bundleId = process.env.BUNDLE_ID || 'org.example.emasurveystudio';
 
   return {
     ...config,
@@ -18,7 +18,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
-    scheme: tenantSlug.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'emahub',
+    scheme: tenantSlug.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'emasurveystudio',
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     ios: {

@@ -1,6 +1,6 @@
-# EMA Hub security overview
+# EMA Survey Studio security overview
 
-Technical and organisational measures of EMA Hub, for data protection
+Technical and organisational measures of EMA Survey Studio, for data protection
 officers and ethics committees. It describes the software; the hosted service
 adds the operational measures at the end.
 

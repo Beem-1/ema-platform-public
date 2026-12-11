@@ -1,9 +1,9 @@
 # Data processing agreement (template)
 
-Template for the hosted EMA Hub service, under Article 28 of the EU General
+Template for the hosted EMA Survey Studio service, under Article 28 of the EU General
 Data Protection Regulation (GDPR). Fill in the bracketed parts. An
 installation a research organisation runs itself needs no such agreement
-with the EMA Hub maintainer.
+with the EMA Survey Studio maintainer.
 
 ---
 
@@ -14,7 +14,7 @@ with the EMA Hub maintainer.
 
 ## 1. Subject and duration
 
-The Processor provides the hosted EMA Hub service (participant app,
+The Processor provides the hosted EMA Survey Studio service (participant app,
 researcher dashboard, database and notifications) for the Controller's
 research studies listed in Annex 1. This agreement lasts as long as the
 service agreement, and after it until the personal data has been deleted or
