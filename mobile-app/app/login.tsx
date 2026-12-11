@@ -304,7 +304,7 @@ export default function LoginScreen() {
               />
 
               <View style={styles.codeActions}>
-                {valid ? (
+                {valid && !errorText ? (
                   <SubtleReveal
                     style={[styles.validCheck, { backgroundColor: colors.sageSubtle }]}
                   >
@@ -320,7 +320,7 @@ export default function LoginScreen() {
                   </SubtleReveal>
                 ) : null}
 
-                {Platform.OS === 'web' ? (
+                {Platform.OS === 'web' && !code ? (
                   <PressableScale
                     accessibilityRole="button"
                     accessibilityLabel={t('login.paste')}
@@ -342,7 +342,7 @@ export default function LoginScreen() {
             </Animated.View>
           </View>
 
-          {valid ? (
+          {valid && !errorText ? (
             <SubtleReveal
               style={[styles.matchPill, { backgroundColor: colors.sageSubtle }]}
             >
@@ -446,6 +446,7 @@ const styles = StyleSheet.create({
   },
   codeInput: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: 14,
     paddingLeft: BRAND.space[4],
     paddingRight: BRAND.space[2],
@@ -455,6 +456,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   codeActions: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
