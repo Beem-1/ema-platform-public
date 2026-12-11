@@ -56,7 +56,7 @@ select pg_temp.check(not exists (
       'register_anonymous_participant', 'link_anonymous_participant', 'set_web_push_subscription',
       'schedule_pre_intervention', 'schedule_post_intervention', 'schedule_from_enrollment',
       'create_study', 'study_team', 'add_study_member', 'log_audit_event',
-      'erase_participant', 'close_study', 'reopen_study',
+      'erase_participant', 'close_study', 'reopen_study', 'publish_survey_revision',
       'is_allowed_push_subscription', 'is_allowed_push_token', 'participant_study_is_closed'])
 ), 'signed-in users can run only the functions the apps call');
 
@@ -591,6 +591,91 @@ exception when raise_exception then
   raise notice 'ok: only owners change the team';
 end $$;
 reset role;
+
+-- Publishing a survey revision (this block is undone at its end) ------------------------------
+savepoint survey_revision;
+-- A new version of the check-in, a survey in the other lab's study, and two of the
+-- participant's prompts on the old version: one waiting, one answered.
+insert into public.surveys (id, study_id, title, version) values
+  ('2f000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Momentary Check-in', 2),
+  ('2f000000-0000-0000-0000-000000000002', (select id from public.studies where name = 'Other lab study'), 'Other lab survey', 1);
+insert into public.schedules (id, participant_id, survey_id, trigger_time, status)
+select '3f000000-0000-0000-0000-000000000001', id, '20000000-0000-0000-0000-000000000001', now() + interval '1 day', 'pending'
+from public.participants where auth_id = 'd0000000-0000-0000-0000-00000000000d';
+insert into public.schedules (id, participant_id, survey_id, trigger_time, status)
+select '3f000000-0000-0000-0000-000000000002', id, '20000000-0000-0000-0000-000000000001', now() - interval '1 day', 'completed'
+from public.participants where auth_id = 'd0000000-0000-0000-0000-00000000000d';
+
+-- Strangers and participants cannot publish
+select pg_temp.as_user('e0000000-0000-0000-0000-00000000000e');
+set local role authenticated;
+do $$ begin
+  perform public.publish_survey_revision('20000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: a stranger published a survey revision';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a stranger cannot publish a survey revision';
+end $$;
+reset role;
+select pg_temp.as_user('d0000000-0000-0000-0000-00000000000d');
+set local role authenticated;
+do $$ begin
+  perform public.publish_survey_revision('20000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: a participant published a survey revision';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a participant cannot publish a survey revision';
+end $$;
+reset role;
+
+-- The owner cannot move a survey into another lab's study, nor touch that lab's survey
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+do $$ begin
+  perform public.publish_survey_revision('20000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000002');
+  raise exception 'FAILED: a revision crossed into another study';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a revision stays in its own study';
+end $$;
+do $$ begin
+  perform public.publish_survey_revision('2f000000-0000-0000-0000-000000000002', '2f000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: a researcher revised another lab''s survey';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: another lab''s survey cannot be revised';
+end $$;
+reset role;
+
+-- A collaborator publishes: the old version is archived, the rules and waiting prompts move
+select pg_temp.as_user('b0000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+select public.publish_survey_revision('20000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000001');
+reset role;
+select pg_temp.check((select not is_active from public.surveys where id = '20000000-0000-0000-0000-000000000001'),
+  'publishing a revision archives the old version');
+select pg_temp.check((select is_active from public.surveys where id = '2f000000-0000-0000-0000-000000000001'),
+  'the new version stays active');
+select pg_temp.check((select count(*) from public.study_protocols where survey_id = '2f000000-0000-0000-0000-000000000001') = 1
+  and not exists (select 1 from public.study_protocols where survey_id = '20000000-0000-0000-0000-000000000001'),
+  'the schedule rule moves to the new version');
+select pg_temp.check((select survey_id from public.schedules where id = '3f000000-0000-0000-0000-000000000001') = '2f000000-0000-0000-0000-000000000001',
+  'a waiting prompt moves to the new version');
+select pg_temp.check((select survey_id from public.schedules where id = '3f000000-0000-0000-0000-000000000002') = '20000000-0000-0000-0000-000000000001',
+  'an answered prompt keeps its version');
+
+-- Publishing again from the archived version is refused, so only one version is active
+select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a');
+set local role authenticated;
+do $$ begin
+  perform public.publish_survey_revision('20000000-0000-0000-0000-000000000001', '2f000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: an archived version was published again';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: an archived version cannot be published again';
+end $$;
+reset role;
+rollback to savepoint survey_revision;
 
 -- GDPR: erasing one participant ------------------------------------------------------
 -- A second participant in the example study, to erase.
