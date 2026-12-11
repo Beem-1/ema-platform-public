@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, User, UserCheck } from 'lucide-react';
+import { CreditCard, LogOut, User, UserCheck } from 'lucide-react';
+import { supabase } from '@/utils/supabase';
 import { signOutOnThisDevice } from '@/utils/session';
 import { PopoverRoot, PopoverTrigger, PopoverContent } from '@/components/UI/Popover';
 import { Tooltip } from '@/components/UI/Tooltip';
@@ -11,6 +12,18 @@ import styles from './Sidebar.module.css';
 export function AccountPopover({ userEmail }: { userEmail: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // The Plan and billing link shows only on installations with billing on.
+  const [billingOn, setBillingOn] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.rpc('billing_status').then(({ data }) => {
+      if (!cancelled) setBillingOn(Boolean((data as { enabled?: boolean } | null)?.enabled));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const signOut = async (thenHome: boolean) => {
     setOpen(false);
@@ -39,6 +52,23 @@ export function AccountPopover({ userEmail }: { userEmail: string | null }) {
                         </div>
                       </div>
                     </div>
+
+                    {billingOn && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false);
+                          router.push('/account');
+                        }}
+                        className={styles.accountActionBtn}
+                      >
+                        <span className={styles.accountActionTop}>
+                          <CreditCard size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                          <span>Plan and billing</span>
+                        </span>
+                        <span className={styles.accountActionSub}>Your plan, its limits and invoices</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
