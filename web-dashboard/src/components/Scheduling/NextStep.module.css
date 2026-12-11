@@ -29,9 +29,3 @@
   max-width: 100%;
   white-space: normal;
 }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}

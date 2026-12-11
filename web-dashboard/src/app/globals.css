@@ -183,7 +183,7 @@ pre {
 }
 
 /* Apple WWDC20 optical typography: size-specific tracking + unitless inverse leading */
-h1, h2, h3, h4, .display-font {
+h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-size-adjust: from-font;
   line-height: var(--leading-heading);
@@ -275,8 +275,7 @@ a {
   }
 }
 
-.btn:active:not(:disabled),
-.pressable:active:not(:disabled) {
+.btn:active:not(:disabled) {
   transform: scale(0.97);
   transition-duration: var(--duration-press-in);
 }
@@ -316,19 +315,6 @@ a {
   .btn-ghost:hover:not(:disabled) {
     background-color: var(--surface-muted);
     border-color: transparent;
-  }
-}
-
-.btn-sage {
-  background-color: var(--accent-sage);
-  color: var(--primitive-obsidian);
-  border-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-sage:hover:not(:disabled) {
-    background-color: var(--primitive-sage-600);
-    color: var(--primitive-white);
   }
 }
 
@@ -556,13 +542,11 @@ input[type='time']::-webkit-calendar-picker-indicator:hover {
     animation: reducedFade 160ms ease backwards;
   }
 
-  .btn,
-  .pressable {
+  .btn {
     transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
 
-  .btn:active:not(:disabled),
-  .pressable:active:not(:disabled) {
+  .btn:active:not(:disabled) {
     transform: none;
   }
 

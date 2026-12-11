@@ -11,7 +11,8 @@ import {
   Eye,
 } from 'lucide-react';
 import { useStudy } from '@/components/StudyContext/StudyContext';
-import { buildStudyExport, downloadCsv } from '@/utils/exportStudy';
+import { buildStudyExport, downloadCsv, downloadText } from '@/utils/exportStudy';
+import { getErrorMessage } from '@/types/ema';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
@@ -24,17 +25,6 @@ function slug(s: string) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'study'
   );
-}
-
-function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }
 
 /** Single-pass RFC-4180 CSV parser for the live preview table (handles quoted commas & newlines) */
@@ -232,7 +222,7 @@ export default function ExportPage() {
         'success'
       );
     } catch (e) {
-      toast(`Export failed: ${e instanceof Error ? e.message : String(e)}`, 'error');
+      toast(`Export failed: ${getErrorMessage(e)}`, 'error');
     }
     setBusy(false);
   };

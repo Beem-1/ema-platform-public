@@ -42,7 +42,7 @@ import { logAudit } from '@/utils/audit';
 import { computeAdherence } from '@/utils/adherence';
 import { fetchAll } from '@/utils/fetchAll';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
-import type { ParticipantRow, ScheduleRow, ResponseRow } from '@/types/ema';
+import { getErrorMessage, type ParticipantRow, type ScheduleRow, type ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
 
 export default function ParticipantsPage() {
@@ -146,7 +146,7 @@ export default function ParticipantsPage() {
       } catch (e) {
         if (stale()) return;
         setAdherenceFailed(true);
-        toast(`Could not load adherence data: ${(e as Error).message}`, 'error');
+        toast(`Could not load adherence data: ${getErrorMessage(e)}`, 'error');
         setSchedules([]);
         setResponses([]);
       }
@@ -170,7 +170,7 @@ export default function ParticipantsPage() {
       // A selection from another study must not be acted on here.
       if (!cancelled) setSelectedIds(new Set());
     }
-    if (!cancelled) void load();
+    void load();
     return () => {
       cancelled = true;
     };
@@ -181,7 +181,7 @@ export default function ParticipantsPage() {
     [adherenceFailed, participants, schedules, responses, referenceNow]
   );
 
-  const [reminderText, setReminderText] = useState(() =>
+  const [reminderText, setReminderText] = useState(
     'Hi! Just a friendly check-in: you have a few open surveys waiting. It only takes a minute whenever you have time. Thank you for taking part!'
   );
   const [sendingReminder, setSendingReminder] = useState(false);
@@ -229,6 +229,7 @@ export default function ParticipantsPage() {
       return true;
     });
   }, [participants, filterMode, searchQuery, adherenceByParticipant]);
+  const schedulableFiltered = useMemo(() => filteredParticipants.filter(isSchedulable), [filteredParticipants]);
 
   const generateAccessCode = async () => {
     if (!activeStudy) return toast('Select an active study first.', 'error');
@@ -375,9 +376,9 @@ export default function ParticipantsPage() {
                 <SendGuide
                   kind={next.key === 'send' ? 'send' : activeStudy.schedule_mode === 'manual' ? 'manual' : 'auto'}
                   selectedCount={selectedIds.size}
-                  selectableCount={filteredParticipants.filter(isSchedulable).length}
+                  selectableCount={schedulableFiltered.length}
                   responsesHref={next.key === 'follow' ? next.href : undefined}
-                  onSelectAll={() => setSelectedIds(new Set(filteredParticipants.filter(isSchedulable).map((p) => p.id)))}
+                  onSelectAll={() => setSelectedIds(new Set(schedulableFiltered.map((p) => p.id)))}
                   onSend={() => setSendOpen(true)}
                 />
               ) : null

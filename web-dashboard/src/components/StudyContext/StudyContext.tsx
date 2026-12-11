@@ -2,14 +2,9 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/utils/supabase';
+import type { StudySummary } from '@/types/ema';
 
-export interface Study {
-  id: string;
-  name: string;
-  clinic_code: string;
-  schedule_mode?: 'enrollment' | 'anchor_event' | 'manual';
-  anchor_label?: string | null;
-}
+export type Study = Omit<StudySummary, 'created_at'>;
 
 interface StudyContextType {
   activeStudy: Study | null;

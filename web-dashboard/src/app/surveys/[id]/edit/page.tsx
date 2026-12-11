@@ -30,12 +30,10 @@ export default function EditSurveyPage() {
         setLoading(false);
         return;
       }
-      const { data: s, error: sError } = await supabase.from('surveys').select('*').eq('id', id).maybeSingle();
-      const { data: qs, error: qError } = await supabase
-        .from('questions')
-        .select('*')
-        .eq('survey_id', id)
-        .order('order_index', { ascending: true });
+      const [{ data: s, error: sError }, { data: qs, error: qError }] = await Promise.all([
+        supabase.from('surveys').select('*').eq('id', id).maybeSingle(),
+        supabase.from('questions').select('*').eq('survey_id', id).order('order_index', { ascending: true }),
+      ]);
 
       // Opening the editor without the real questions would let a publish
       // replace the survey with an empty one.

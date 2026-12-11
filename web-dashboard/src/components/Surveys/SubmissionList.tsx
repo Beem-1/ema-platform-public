@@ -5,19 +5,10 @@ import { ChevronDown } from 'lucide-react';
 import { describePipedText } from '@/utils/readableText';
 import { formatDateTime } from '@/utils/format';
 import { groupSubmissions } from '@/utils/participation';
+import type { SurveyResponseDetail } from './useSurveyData';
 import styles from './SubmissionList.module.css';
 
-export interface AnswerRow {
-  id: string;
-  created_at: string;
-  participant_id: string;
-  question_id: string;
-  schedule_id?: string | null;
-  answer_value: unknown;
-  paradata?: Record<string, unknown> | null;
-  participants?: { access_code?: string } | null;
-  questions?: { text?: string } | null;
-}
+type AnswerRow = SurveyResponseDetail;
 
 interface SubmissionListProps {
   rows: AnswerRow[];
