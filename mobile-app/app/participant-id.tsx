@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     gap: BRAND.space[2],
   },
   kicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -276,11 +276,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backPillText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   title: {
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
@@ -294,13 +294,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   idText: {
-    fontSize: 26,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     letterSpacing: 2.6,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   subtitle: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 20,
   },
   copyPill: {
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: BRAND.space[4],
   },
   copyPillText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
   warningBox: {
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   warningText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 18,
   },
   errorText: {

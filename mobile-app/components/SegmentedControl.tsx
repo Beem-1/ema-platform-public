@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   label: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
 });

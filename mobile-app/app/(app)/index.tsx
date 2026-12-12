@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   participantKicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   edGreeting: {
-    fontSize: 30,
+    fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   },
   edSub: {
     marginTop: 6,
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
   },
   leavePill: {
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   leavePillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   bannerCard: {
@@ -561,12 +561,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   bannerTitle: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '700',
     marginBottom: 2,
   },
   bannerBody: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 17,
   },
   bannerLink: {
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     marginBottom: -8,
   },
   bannerLinkText: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '700',
     textDecorationLine: 'underline',
   },
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   terracottaKicker: {
-    fontSize: 10.5,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -612,14 +612,14 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   terracottaTitle: {
-    fontSize: 18,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '700',
     letterSpacing: -0.35,
     lineHeight: 22,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   terracottaSub: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     lineHeight: 18,
     opacity: 0.92,
     marginTop: 4,
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   terracottaArrowText: {
-    fontSize: 22,
+    fontSize: BRAND.fontSize.title,
     fontWeight: '600',
   },
   surveyCard: {
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flex: 1,
-    fontSize: 17,
+    fontSize: BRAND.fontSize.headline,
     fontWeight: '700',
     letterSpacing: -0.28,
     lineHeight: 21,
@@ -677,11 +677,11 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   statusBadgeText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   cardDesc: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19.5,
   },
   cardFoot: {
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
   },
   cardTime: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '500',
   },
   openPill: {
@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   openPillText: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   center: {
@@ -720,13 +720,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   emptyTitle: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: 21,
   },
   emptySub: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     textAlign: 'center',
     lineHeight: 18,
   },

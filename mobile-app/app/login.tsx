@@ -259,10 +259,8 @@ export default function LoginScreen() {
                   borderColor: errorText
                     ? colors.danger
                     : focused
-                    ? isDark
-                      ? 'rgba(242, 245, 238, 0.34)'
-                      : 'rgba(15, 15, 15, 0.28)'
-                    : colors.border,
+                    ? colors.sageDeep
+                    : colors.borderControl,
                 },
                 Platform.OS === 'web'
                   ? ({
@@ -414,14 +412,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   title: {
-    fontSize: 30,
+    fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 34,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 22,
     letterSpacing: -0.1,
   },
@@ -429,7 +427,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   inputLabel: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
     letterSpacing: 0.1,
   },
@@ -446,7 +444,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingLeft: BRAND.space[4],
     paddingRight: BRAND.space[2],
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     letterSpacing: 1.3,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
@@ -473,7 +471,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pasteChipText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   matchPill: {
@@ -487,11 +485,11 @@ const styles = StyleSheet.create({
   },
   matchPillText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   matchPillCheck: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '700',
   },
   errorBanner: {

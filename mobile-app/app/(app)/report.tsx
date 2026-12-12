@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   participantKicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   edGreeting: {
-    fontSize: 30,
+    fontSize: BRAND.fontSize.display,
     fontWeight: '700',
     letterSpacing: -0.9,
     lineHeight: 33,
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   },
   edSub: {
     marginTop: 6,
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
   },
   leavePill: {
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   leavePillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   center: {
@@ -382,11 +382,11 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   adherenceLabel: {
-    fontSize: 13,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   adherenceCount: {
-    fontSize: 28,
+    fontSize: BRAND.fontSize['3xl'],
     fontWeight: '700',
     letterSpacing: -0.8,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   adherenceMeta: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
   },
   emptyCard: {
     shadowOffset: { width: 0, height: 8 },
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   csvBtnText: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
 });

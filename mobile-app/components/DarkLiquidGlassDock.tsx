@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   tabLabel: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     letterSpacing: 0.1,
   },
 });

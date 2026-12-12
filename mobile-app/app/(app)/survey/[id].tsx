@@ -453,7 +453,7 @@ export default function SurveyScreen() {
               styles.noteInput,
               {
                 backgroundColor: isFocused ? colors.surface : colors.surfaceMuted,
-                borderColor: isFocused ? colors.sageDeep : colors.border,
+                borderColor: isFocused ? colors.sageDeep : colors.borderControl,
                 color: colors.ink,
               },
             ]}
@@ -481,7 +481,7 @@ export default function SurveyScreen() {
                 styles.numberInput,
                 {
                   backgroundColor: isFocused ? colors.surface : colors.surfaceMuted,
-                  borderColor: isFocused ? colors.sageDeep : colors.border,
+                  borderColor: isFocused ? colors.sageDeep : colors.borderControl,
                   color: colors.ink,
                   fontVariant: ['tabular-nums'],
                 },
@@ -551,7 +551,7 @@ export default function SurveyScreen() {
                       styles.likertBtn,
                       {
                         backgroundColor: selected ? colors.ink : colors.surfaceMuted,
-                        borderColor: selected ? colors.ink : colors.border,
+                        borderColor: selected ? colors.ink : colors.borderControl,
                       },
                     ]}
                   >
@@ -612,7 +612,7 @@ export default function SurveyScreen() {
                     styles.choiceBtn,
                     {
                       backgroundColor: isSelected ? colors.ink : colors.surfaceMuted,
-                      borderColor: isSelected ? colors.ink : colors.border,
+                      borderColor: isSelected ? colors.ink : colors.borderControl,
                     },
                   ]}
                 >
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   lockedTitle: {
-    fontSize: 22,
+    fontSize: BRAND.fontSize.title,
     fontWeight: '700',
     letterSpacing: -0.5,
     marginTop: BRAND.space[4],
@@ -931,7 +931,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   lockedBody: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 20,
     marginTop: BRAND.space[2],
     textAlign: 'center',
@@ -959,7 +959,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backPillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   chromeCenter: {
@@ -968,13 +968,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   chromeTitle: {
-    fontSize: 15.5,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
     letterSpacing: -0.25,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   chromeMeta: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     marginTop: 2,
   },
   chromeSpacer: {
@@ -1003,7 +1003,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   surveyDescriptionText: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19.5,
     fontWeight: '500',
   },
@@ -1012,7 +1012,7 @@ const styles = StyleSheet.create({
     paddingVertical: BRAND.space[1],
   },
   instructionText: {
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '600',
     lineHeight: 21,
   },
@@ -1028,17 +1028,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   questionIndex: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.7,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   optionalTag: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '600',
   },
   questionText: {
-    fontSize: 16.5,
+    fontSize: BRAND.fontSize.headline,
     fontWeight: '700',
     letterSpacing: -0.25,
     lineHeight: 22,
@@ -1051,7 +1051,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     lineHeight: 22,
     textAlignVertical: 'top',
   },
@@ -1066,7 +1066,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 18,
+    fontSize: BRAND.fontSize.lg,
     fontWeight: '600',
   },
   unitBadge: {
@@ -1075,7 +1075,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   unitBadgeText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '700',
   },
   likertRow: {
@@ -1090,7 +1090,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   likertBtnText: {
-    fontSize: 15,
+    fontSize: BRAND.fontSize.callout,
     fontWeight: '700',
   },
   anchorLabelsRow: {
@@ -1099,7 +1099,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   helperText: {
-    fontSize: 12,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '500',
   },
   optionsGrid: {
@@ -1118,17 +1118,17 @@ const styles = StyleSheet.create({
   },
   choiceText: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 20,
   },
   choiceTick: {
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '700',
   },
   emptyText: {
     textAlign: 'center',
     marginTop: BRAND.space[6],
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -1140,6 +1140,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontWeight: '600',
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
   },
 });

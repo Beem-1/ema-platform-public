@@ -27,6 +27,7 @@ export const TOKENS = {
     "surfaceMuted": "#F5F3F1",
     "border": "#E5E5E5",
     "borderStrong": "#D6D2CC",
+    "borderControl": "#8C867E",
     "danger": "#B91C1C",
     "dangerBg": "#FEE2E2",
     "success": "#3F6228",
@@ -78,6 +79,7 @@ export const TOKENS = {
     "surfaceMuted": "#1B1B1D",
     "border": "#2A2A2D",
     "borderStrong": "#3B3B40",
+    "borderControl": "#68686E",
     "danger": "#F87171",
     "dangerBg": "rgba(239, 68, 68, 0.16)",
     "success": "#A3BE82",
@@ -129,14 +131,19 @@ export const TOKENS = {
     "12": 48
   },
   "fontSize": {
+    "2xs": 11,
     "xs": 12,
     "sm": 13,
     "md": 14,
+    "callout": 15,
     "base": 16,
+    "headline": 17,
     "lg": 18,
     "xl": 20,
+    "title": 22,
     "2xl": 24,
-    "3xl": 28
+    "3xl": 28,
+    "display": 30
   },
   "chart": [
     "#0F0F0F",

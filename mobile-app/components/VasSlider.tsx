@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   valuePillText: {
-    fontSize: 16,
+    fontSize: BRAND.fontSize.base,
     fontWeight: '700',
   },
   nativeSlider: {
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     textAlign: 'center',
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '500',
     marginTop: BRAND.space[1],
   },

@@ -304,7 +304,7 @@ export default function ConsentScreen() {
                 styles.checkboxBox,
                 {
                   backgroundColor: agreed ? colors.sageDeep : colors.checkboxSurface,
-                  borderColor: agreed ? colors.sageDeep : colors.borderStrong,
+                  borderColor: agreed ? colors.sageDeep : colors.borderControl,
                 },
                 checkboxAnimStyle,
               ]}
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ghostPillText: {
-    fontSize: 12.5,
+    fontSize: BRAND.fontSize.sm,
     fontWeight: '600',
   },
   langPill: {
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   langText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   brandBanner: {
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderRadius: BRAND.radius.pill,
   },
   versionBadgeText: {
-    fontSize: 11.5,
+    fontSize: BRAND.fontSize.xs,
     fontWeight: '700',
   },
   card: {
@@ -423,14 +423,14 @@ const styles = StyleSheet.create({
     gap: BRAND.space[3],
   },
   kicker: {
-    fontSize: 11,
+    fontSize: BRAND.fontSize['2xs'],
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   title: {
-    fontSize: 24,
+    fontSize: BRAND.fontSize['2xl'],
     fontWeight: '700',
     letterSpacing: -0.6,
     lineHeight: 29,
@@ -448,17 +448,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   highlightTick: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '700',
   },
   highlightText: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     lineHeight: 19,
     fontWeight: '500',
   },
   body: {
-    fontSize: 14.5,
+    fontSize: BRAND.fontSize.callout,
     lineHeight: 22,
   },
   privacyButton: {
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     gap: BRAND.space[2],
   },
   privacyButtonText: {
-    fontSize: 13.5,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
   },
   agreeRow: {
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   },
   agreeText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: BRAND.fontSize.md,
     fontWeight: '600',
     lineHeight: 20,
   },

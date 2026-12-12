@@ -54,6 +54,7 @@
   --surface-muted: #F5F3F1;
   --surface-border: #E5E5E5;
   --surface-border-strong: #D6D2CC;
+  --surface-border-control: #8C867E;
   --danger: #B91C1C;
   --danger-bg: #FEE2E2;
   --warning: #B45309;
@@ -187,6 +188,7 @@
   --surface-muted: #1B1B1D;
   --surface-border: #2A2A2D;
   --surface-border-strong: #3B3B40;
+  --surface-border-control: #68686E;
   --danger: #F87171;
   --danger-bg: rgba(239, 68, 68, 0.16);
   --warning: #FBBF24;
