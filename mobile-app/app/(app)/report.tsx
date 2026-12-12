@@ -47,7 +47,9 @@ export default function ReportScreen() {
   const { showToast } = useToast();
   const reduced = useReducedMotion();
 
-  const adherenceFillW = useSharedValue(0);
+  // Fill is full-width and slides in with translateX (composite-only), not width.
+  const adherenceX = useSharedValue(0);
+  const adherencePrimed = useRef(false);
   // Read through a ref so a new toast or translate function does not reload the report.
   const notifyFailure = useRef(() => {});
   notifyFailure.current = () => showToast(t('report.load_failed'));
@@ -100,17 +102,25 @@ export default function ReportScreen() {
     }, [fetchReportData])
   );
 
+  const adherenceRatio = Math.max(0, Math.min(1, adherence.rate / 100));
+
   useEffect(() => {
-    const target = barWidth * Math.max(0, Math.min(1, adherence.rate / 100));
-    if (reduced) {
-      adherenceFillW.set(target);
-    } else {
-      adherenceFillW.set(withTiming(target, { duration: 280, easing: EASE_OUT }));
+    if (barWidth <= 0) return;
+    const targetX = -barWidth * (1 - adherenceRatio);
+    if (!adherencePrimed.current) {
+      // First measurement: start empty, like the old width animation from 0.
+      adherenceX.set(-barWidth);
+      adherencePrimed.current = true;
     }
-  }, [adherenceFillW, adherence.rate, barWidth, reduced]);
+    if (reduced) {
+      adherenceX.set(targetX);
+    } else {
+      adherenceX.set(withTiming(targetX, { duration: 280, easing: EASE_OUT }));
+    }
+  }, [adherenceX, adherenceRatio, barWidth, reduced]);
 
   const adherenceFillStyle = useAnimatedStyle(() => ({
-    width: adherenceFillW.get(),
+    transform: [{ translateX: adherenceX.get() }],
   }));
 
   const metrics = useMemo(() => buildMetrics(rawData, i18n.language), [rawData, i18n.language]);
@@ -226,16 +236,29 @@ export default function ReportScreen() {
                   <Animated.View
                     style={[
                       styles.progressFill,
-                      { backgroundColor: colors.barStart, overflow: 'hidden' },
+                      {
+                        backgroundColor: colors.barStart,
+                        overflow: 'hidden',
+                        // Hidden until the track is measured, so a full bar never flashes.
+                        opacity: barWidth > 0 ? 1 : 0,
+                      },
                       adherenceFillStyle,
                     ]}
                   >
-                    <GradientFill
-                      from={colors.barStart}
-                      to={colors.barEnd}
-                      direction="horizontal"
-                      radius={BRAND.radius.pill}
-                    />
+                    {/* The gradient spans only the filled part (its visible right end), as before. */}
+                    <View
+                      style={[
+                        styles.adherenceGradient,
+                        { width: barWidth * adherenceRatio },
+                      ]}
+                    >
+                      <GradientFill
+                        from={colors.barStart}
+                        to={colors.barEnd}
+                        direction="horizontal"
+                        radius={BRAND.radius.pill}
+                      />
+                    </View>
                   </Animated.View>
                 </View>
 
@@ -402,7 +425,16 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
+    right: 0,
     borderRadius: BRAND.radius.pill,
+  },
+  adherenceGradient: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    borderRadius: BRAND.radius.pill,
+    overflow: 'hidden',
   },
   adherenceMeta: {
     fontSize: BRAND.fontSize.sm,

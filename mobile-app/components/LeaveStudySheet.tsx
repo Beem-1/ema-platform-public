@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from './AppText';
 import { Button } from './Button';
 import { DraggableSheet } from './DraggableSheet';
-import { PressableScale } from './PressableScale';
+import { ColorFadeText, PressableScale } from './PressableScale';
 import { useToast } from './SwipeToast';
 import { supabase } from '../utils/supabase';
 import { clearParticipantDevice } from '../utils/clearLocalData';
@@ -221,6 +221,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                   key={reason}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  animateColors
                   onPress={() => {
                     Haptics.selectionAsync();
                     setSelectedReason(selected ? null : reason);
@@ -233,25 +234,25 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
                     },
                   ]}
                 >
-                  <Text
+                  <ColorFadeText
                     style={[
                       styles.choiceText,
                       {
                         color: selected ? colors.onPrimary : colors.ink,
-                        fontWeight: selected ? '600' : '500',
+                        fontWeight: '500',
                       },
                     ]}
                   >
                     {reason}
-                  </Text>
-                  <Text
+                  </ColorFadeText>
+                  <ColorFadeText
                     style={[
                       styles.choiceTick,
                       { color: selected ? colors.onPrimary : 'transparent' },
                     ]}
                   >
                     ✓
-                  </Text>
+                  </ColorFadeText>
                 </PressableScale>
               );
             })}

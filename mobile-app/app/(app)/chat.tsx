@@ -23,7 +23,7 @@ import { mergeMessages } from '../../utils/chatMessages';
 import { formatTime, localeFor } from '../../utils/format';
 import { BRAND } from '../../constants/brand';
 import { useTenantTheme } from '../../constants/ThemeContext';
-import { DimmedContent } from '../../constants/motion';
+import { DimmedContent, EASE_OUT } from '../../constants/motion';
 
 export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -184,7 +184,7 @@ export default function ChatScreen() {
 
     return (
       <Animated.View
-        entering={isNew && !reduced ? FadeInDown.duration(200) : undefined}
+        entering={isNew && !reduced ? FadeInDown.duration(200).easing(EASE_OUT) : undefined}
         style={[styles.msgWrapper, isMe ? styles.msgRight : styles.msgLeft]}
       >
         <View

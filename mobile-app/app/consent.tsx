@@ -289,7 +289,7 @@ export default function ConsentScreen() {
             accessibilityState={{ checked: agreed }}
             onPress={toggleAgree}
             onPressIn={() => {
-              boxScale.set(withTiming(0.92, { duration: 90, easing: EASE_OUT }));
+              boxScale.set(withTiming(0.95, { duration: 90, easing: EASE_OUT }));
             }}
             onPressOut={() => {
               boxScale.set(withTiming(1, { duration: 150, easing: EASE_OUT }));

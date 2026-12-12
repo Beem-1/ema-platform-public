@@ -26,7 +26,7 @@ import * as Haptics from '../../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../../../components/AppText';
 import { Button, type ButtonSubmitState } from '../../../components/Button';
-import { PressableScale } from '../../../components/PressableScale';
+import { ColorFadeText, PressableScale } from '../../../components/PressableScale';
 import { useToast } from '../../../components/SwipeToast';
 import { VasSlider } from '../../../components/VasSlider';
 import { supabase } from '../../../utils/supabase';
@@ -87,7 +87,9 @@ export default function SurveyScreen() {
   const sheetY = useSharedValue(reduced ? 0 : 48);
   const sheetOpacity = useSharedValue(0);
   const dragStartY = useSharedValue(0);
-  const progressFillW = useSharedValue(0);
+  // Progress fill is full-width and slides in with translateX (composite-only), not width.
+  const progressX = useSharedValue(0);
+  const progressPrimed = useRef(false);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((tm) => clearTimeout(tm));
@@ -306,13 +308,19 @@ export default function SurveyScreen() {
   }, [visibleQuestions, answers]);
 
   useEffect(() => {
-    const targetW = trackWidth * progress.ratio;
-    if (reduced) {
-      progressFillW.set(targetW);
-    } else {
-      progressFillW.set(withTiming(targetW, { duration: 200, easing: EASE_OUT }));
+    if (trackWidth <= 0) return;
+    const targetX = -trackWidth * (1 - progress.ratio);
+    if (!progressPrimed.current) {
+      // First measurement: start empty, like the old width animation from 0.
+      progressX.set(-trackWidth);
+      progressPrimed.current = true;
     }
-  }, [progress.ratio, progressFillW, reduced, trackWidth]);
+    if (reduced) {
+      progressX.set(targetX);
+    } else {
+      progressX.set(withTiming(targetX, { duration: 200, easing: EASE_OUT }));
+    }
+  }, [progress.ratio, progressX, reduced, trackWidth]);
 
   // 1:1 Pull-down dismiss on top frosted chrome
   const chromePan = useMemo(
@@ -355,7 +363,7 @@ export default function SurveyScreen() {
   }));
 
   const progressFillStyle = useAnimatedStyle(() => ({
-    width: progressFillW.get(),
+    transform: [{ translateX: progressX.get() }],
   }));
 
   const submitSurvey = async () => {
@@ -543,6 +551,7 @@ export default function SurveyScreen() {
                     style={{ flex: 1 }}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    animateColors
                     onPress={() => {
                       Haptics.selectionAsync();
                       setAnswer(q.id, num);
@@ -555,7 +564,7 @@ export default function SurveyScreen() {
                       },
                     ]}
                   >
-                    <Text
+                    <ColorFadeText
                       style={[
                         styles.likertBtnText,
                         {
@@ -565,7 +574,7 @@ export default function SurveyScreen() {
                       ]}
                     >
                       {num}
-                    </Text>
+                    </ColorFadeText>
                   </PressableScale>
                 );
               })}
@@ -593,6 +602,7 @@ export default function SurveyScreen() {
                   key={idx}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
+                  animateColors
                   onPress={() => {
                     Haptics.selectionAsync();
                     if (isMulti) {
@@ -616,25 +626,26 @@ export default function SurveyScreen() {
                     },
                   ]}
                 >
-                  <Text
+                  {/* Weight stays constant: a bolder selected label would change width and jump. */}
+                  <ColorFadeText
                     style={[
                       styles.choiceText,
                       {
                         color: isSelected ? colors.onPrimary : colors.ink,
-                        fontWeight: isSelected ? '600' : '500',
+                        fontWeight: '500',
                       },
                     ]}
                   >
                     {opt}
-                  </Text>
-                  <Text
+                  </ColorFadeText>
+                  <ColorFadeText
                     style={[
                       styles.choiceTick,
                       { color: isSelected ? colors.onPrimary : 'transparent' },
                     ]}
                   >
                     ✓
-                  </Text>
+                  </ColorFadeText>
                 </PressableScale>
               );
             })}
@@ -767,7 +778,8 @@ export default function SurveyScreen() {
                   <Animated.View
                     style={[
                       styles.progressFill,
-                      { backgroundColor: colors.sageDeep },
+                      // Hidden until the track is measured, so a full bar never flashes.
+                      { backgroundColor: colors.sageDeep, opacity: trackWidth > 0 ? 1 : 0 },
                       progressFillStyle,
                     ]}
                   />
@@ -833,7 +845,7 @@ export default function SurveyScreen() {
                       key={q.id}
                       entering={
                         isNewlyRevealed && !reduced
-                          ? FadeInDown.duration(220)
+                          ? FadeInDown.duration(220).easing(EASE_OUT)
                           : undefined
                       }
                       style={[
@@ -991,6 +1003,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
+    right: 0,
     borderRadius: BRAND.radius.pill,
   },
   scroll: {
