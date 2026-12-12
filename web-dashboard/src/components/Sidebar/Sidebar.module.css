@@ -229,7 +229,7 @@
   color: var(--foreground-secondary);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
@@ -302,7 +302,7 @@
   color: var(--foreground-muted);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-xs);
   touch-action: manipulation;
@@ -537,7 +537,7 @@
   color: var(--on-warm);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
   transition:
@@ -562,7 +562,7 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--foreground-muted);
 }
 
@@ -686,7 +686,7 @@
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: border-color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
@@ -729,7 +729,7 @@
   background: var(--surface-muted);
   border: 1px solid var(--surface-border);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--foreground);
   text-decoration: none;
   transition: border-color var(--duration-hover) var(--ease-out);
@@ -925,7 +925,7 @@
   box-shadow: var(--shadow-sm);
   color: var(--foreground-secondary);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;

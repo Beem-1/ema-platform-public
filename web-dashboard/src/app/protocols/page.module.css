@@ -108,7 +108,7 @@
 .templateOption small {
   color: var(--foreground);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .templateToggle {

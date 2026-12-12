@@ -649,7 +649,7 @@ textarea:focus-visible,
   border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--text-sm);
   text-decoration: none;
   box-shadow: var(--shadow-lg);

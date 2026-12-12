@@ -8,7 +8,7 @@ export const TOKENS = {
     "ink": "#0F0F0F",
     "inkSecondary": "#59544F",
     "inkMuted": "#6B665F",
-    "inkSubtle": "#6B665F",
+    "inkSubtle": "#726D66",
     "primary": "#0F0F0F",
     "onPrimary": "#FFFFFF",
     "onWarm": "#2B1708",
@@ -140,17 +140,17 @@ export const TOKENS = {
   },
   "chart": [
     "#0F0F0F",
-    "#2B6CB0",
-    "#C44D31",
-    "#3B8EA5",
-    "#6B46C1"
+    "#4F6C7F",
+    "#EE6A22",
+    "#5E8C99",
+    "#8C857C"
   ],
   "chartDark": [
-    "#F5F3F1",
-    "#63B3ED",
-    "#F29B83",
-    "#8FC9D6",
-    "#B794F4"
+    "#F2F2F3",
+    "#9FB3C2",
+    "#F07A38",
+    "#7FB0BC",
+    "#A8A8AD"
   ],
   "motion": {
     "easeOut": [

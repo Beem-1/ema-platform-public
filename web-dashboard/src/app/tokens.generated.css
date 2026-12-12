@@ -34,7 +34,7 @@
   --foreground: var(--primitive-obsidian);
   --foreground-secondary: #59544F;
   --foreground-muted: #6B665F;
-  --foreground-subtle: #6B665F;
+  --foreground-subtle: #726D66;
   --primary: var(--primitive-obsidian);
   --primary-hover: #26231F;
   --primary-foreground: #FFFFFF;
@@ -132,10 +132,10 @@
   --leading-dense: 1.35;
 
   --chart-1: #0F0F0F;
-  --chart-2: #2B6CB0;
-  --chart-3: #C44D31;
-  --chart-4: #3B8EA5;
-  --chart-5: #6B46C1;
+  --chart-2: #4F6C7F;
+  --chart-3: #EE6A22;
+  --chart-4: #5E8C99;
+  --chart-5: #8C857C;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -238,11 +238,11 @@
   --gradient-badge-success: linear-gradient(180deg, color-mix(in srgb, var(--success-bg) 88%, white) 0%, var(--success-bg) 100%);
   --gradient-badge-warm: linear-gradient(180deg, #2E2E31 0%, #232326 100%);
 
-  --chart-1: #F5F3F1;
-  --chart-2: #63B3ED;
-  --chart-3: #F29B83;
-  --chart-4: #8FC9D6;
-  --chart-5: #B794F4;
+  --chart-1: #F2F2F3;
+  --chart-2: #9FB3C2;
+  --chart-3: #F07A38;
+  --chart-4: #7FB0BC;
+  --chart-5: #A8A8AD;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.26), 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
