@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -7,13 +7,13 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { Text } from '../../components/AppText';
+import { GradientFill } from '../../components/GradientFill';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
@@ -31,23 +31,23 @@ function TerracottaSelfCard({
   kicker,
   title,
   subtitle,
-  warmStart,
-  warmEnd,
-  onWarm,
+  slateStart,
+  slateEnd,
+  accent,
+  textColor,
   shadowColor,
   onPress,
 }: {
   kicker: string;
   title: string;
   subtitle: string;
-  warmStart: string;
-  warmEnd: string;
-  onWarm: string;
+  slateStart: string;
+  slateEnd: string;
+  accent: string;
+  textColor: string;
   shadowColor: string;
   onPress: () => void;
 }) {
-  const gradId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-
   return (
     <PressableScale
       accessibilityRole="button"
@@ -56,38 +56,24 @@ function TerracottaSelfCard({
       contentStyle={[
         styles.terracottaCard,
         {
-          backgroundColor: warmStart,
+          backgroundColor: slateStart,
           shadowColor,
         },
-        Platform.OS === 'web'
-          ? ({
-              backgroundImage: `linear-gradient(135deg, ${warmStart} 0%, ${warmEnd} 100%)`,
-            } as any)
-          : null,
       ]}
     >
-      {Platform.OS !== 'web' ? (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={warmStart} />
-                <Stop offset="1" stopColor={warmEnd} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100%" height="100%" rx={24} fill={`url(#${gradId})`} />
-          </Svg>
-        </View>
-      ) : null}
+      <GradientFill from={slateStart} to={slateEnd} direction="diagonal" radius={24} />
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[styles.terracottaKicker, { color: onWarm }]}>{kicker}</Text>
-        <Text style={[styles.terracottaTitle, { color: onWarm }]}>{title}</Text>
-        <Text style={[styles.terracottaSub, { color: onWarm }]}>{subtitle}</Text>
+        <View style={styles.terracottaKickerRow}>
+          <View style={[styles.terracottaDot, { backgroundColor: accent }]} />
+          <Text style={[styles.terracottaKicker, { color: textColor }]}>{kicker}</Text>
+        </View>
+        <Text style={[styles.terracottaTitle, { color: textColor }]}>{title}</Text>
+        <Text style={[styles.terracottaSub, { color: textColor }]}>{subtitle}</Text>
       </View>
 
       <View style={styles.terracottaArrow}>
-        <Text style={[styles.terracottaArrowText, { color: onWarm }]}>→</Text>
+        <Text style={[styles.terracottaArrowText, { color: textColor }]}>→</Text>
       </View>
     </PressableScale>
   );
@@ -109,18 +95,19 @@ function Banner({
   action?: { icon: React.ComponentProps<typeof Feather>['name']; label?: string; onPress: () => void };
 }) {
   const { colors } = useTenantTheme();
-  const accent = danger ? colors.danger : colors.sageDeep;
+  const accent = colors.ink;
+  const iconColor = danger ? colors.warmAlert : colors.inkSecondary;
   return (
     <View
       accessibilityRole={danger ? 'alert' : undefined}
       style={[
         styles.bannerCard,
         danger
-          ? { backgroundColor: colors.surface, borderColor: colors.danger }
+          ? { backgroundColor: colors.noticeBg, borderColor: 'transparent' }
           : { backgroundColor: colors.sageSubtle, borderColor: colors.borderStrong },
       ]}
     >
-      {icon ? <Feather name={icon} size={15} color={accent} /> : null}
+      {icon ? <Feather name={icon} size={15} color={iconColor} /> : null}
       <View style={{ flex: 1 }}>
         <Text style={[styles.bannerTitle, { color: accent }]}>{title}</Text>
         <Text style={[styles.bannerBody, { color: colors.inkSecondary }]}>{body}</Text>
@@ -137,7 +124,7 @@ function Banner({
           onPress={action.onPress}
           contentStyle={styles.bannerIconBtn}
         >
-          <Feather name={action.icon} size={15} color={accent} />
+          <Feather name={action.icon} size={15} color={iconColor} />
         </PressableScale>
       ) : null}
     </View>
@@ -225,6 +212,7 @@ export default function HomeDashboard() {
           {
             backgroundColor: colors.surface,
             borderColor: colors.border,
+            shadowColor: colors.shadow,
           },
           isCompleted && styles.surveyCardCompleted,
         ]}
@@ -236,15 +224,21 @@ export default function HomeDashboard() {
           <View
             style={[
               styles.statusBadge,
-              {
-                backgroundColor: isCompleted ? colors.surfaceMuted : colors.sageSubtle,
-              },
+              { backgroundColor: isCompleted ? colors.surfaceMuted : colors.chipTop },
             ]}
           >
+            {!isCompleted ? (
+              <GradientFill
+                from={colors.chipTop}
+                to={colors.chipBottom}
+                direction="vertical"
+                radius={BRAND.radius.pill}
+              />
+            ) : null}
             <Text
               style={[
                 styles.statusBadgeText,
-                { color: isCompleted ? colors.inkMuted : colors.sageDeep },
+                { color: isCompleted ? colors.inkMuted : colors.ink },
               ]}
             >
               {isCompleted ? t('dashboard.badge_completed') : t('dashboard.badge_pending')}
@@ -426,10 +420,11 @@ export default function HomeDashboard() {
                         kicker={t('dashboard.self_kicker')}
                         title={label}
                         subtitle={sub}
-                        warmStart={colors.warm}
-                        warmEnd={colors.warmAlert}
-                        onWarm={colors.onWarm}
-                        shadowColor={colors.warmAlert}
+                        slateStart={colors.slateStart}
+                        slateEnd={colors.slateEnd}
+                        accent={colors.warm}
+                        textColor={colors.dockTextActive}
+                        shadowColor={colors.slateEnd}
                         onPress={() => {
                           if (Platform.OS !== 'web') {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -604,7 +599,7 @@ const styles = StyleSheet.create({
     gap: 14,
     overflow: 'hidden',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.18,
     shadowRadius: 24,
     elevation: 5,
   },
@@ -613,8 +608,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
-    opacity: 0.92,
-    marginBottom: 4,
+    opacity: 0.8,
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.mono : undefined,
   },
   terracottaTitle: {
@@ -630,19 +624,30 @@ const styles = StyleSheet.create({
     opacity: 0.92,
     marginTop: 4,
   },
+  terracottaKickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginBottom: 4,
+  },
+  terracottaDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
   terracottaArrow: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   terracottaArrowText: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '600',
   },
   surveyCard: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     borderRadius: 22,
     borderWidth: 1,
     padding: 18,
@@ -666,6 +671,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? BRAND.fonts.display : undefined,
   },
   statusBadge: {
+    overflow: 'hidden',
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: BRAND.radius.pill,

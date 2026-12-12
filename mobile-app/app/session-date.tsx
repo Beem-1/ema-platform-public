@@ -76,7 +76,7 @@ export default function SessionDateScreen() {
             },
           ]}
         >
-          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+          <Text style={[styles.kicker, { color: colors.ink }]}>
             {t('session_date.step_kicker')}
           </Text>
 
@@ -143,7 +143,7 @@ export default function SessionDateScreen() {
               color={colors.sageDeep}
               style={{ marginTop: 2 }}
             />
-            <Text style={[styles.infoText, { color: colors.sageDeep }]}>
+            <Text style={[styles.infoText, { color: colors.ink }]}>
               {t('session_date.info')}
             </Text>
           </View>

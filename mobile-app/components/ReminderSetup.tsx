@@ -40,7 +40,7 @@ export default function ReminderSetup() {
   const { colors } = useTenantTheme();
   const ink = { color: colors.ink };
   const body = { color: colors.inkSecondary };
-  const link = { color: colors.sageDeep };
+  const link = { color: colors.ink };
   const [step, setStep] = useState<Step>(null);
 
   useEffect(() => {

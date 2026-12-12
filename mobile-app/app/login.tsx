@@ -347,12 +347,12 @@ export default function LoginScreen() {
             <SubtleReveal
               style={[styles.matchPill, { backgroundColor: colors.sageSubtle }]}
             >
-              <Text style={[styles.matchPillText, { color: colors.sageDeep }]} numberOfLines={2}>
+              <Text style={[styles.matchPillText, { color: colors.ink }]} numberOfLines={2}>
                 {matchedStudyName
                   ? t('login.study_matched', { name: matchedStudyName })
                   : t('login.format_ready')}
               </Text>
-              <Text style={[styles.matchPillCheck, { color: colors.sageDeep }]}>✓</Text>
+              <Text style={[styles.matchPillCheck, { color: colors.ink }]}>✓</Text>
             </SubtleReveal>
           ) : null}
 

@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/AppText';
+import { GradientFill } from '../../components/GradientFill';
 import { LeaveStudySheet } from '../../components/LeaveStudySheet';
 import { PressableScale } from '../../components/PressableScale';
 import { useToast } from '../../components/SwipeToast';
@@ -152,7 +153,7 @@ export default function ReportScreen() {
           {/* Editorial Header */}
           <View style={styles.edHeader}>
             <View style={styles.edHeaderLeft}>
-              <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+              <Text style={[styles.participantKicker, { color: colors.ink }]}>
                 {participantCode
                   ? t('dashboard.participant_kicker', { code: participantCode })
                   : t('dashboard.participant_anon')}
@@ -176,6 +177,7 @@ export default function ReportScreen() {
                 styles.leavePill,
                 {
                   backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                   borderColor: colors.border,
                 },
               ]}
@@ -198,6 +200,7 @@ export default function ReportScreen() {
                   styles.card,
                   {
                     backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                     borderColor: colors.border,
                   },
                 ]}
@@ -223,10 +226,17 @@ export default function ReportScreen() {
                   <Animated.View
                     style={[
                       styles.progressFill,
-                      { backgroundColor: colors.sageDeep },
+                      { backgroundColor: colors.barStart, overflow: 'hidden' },
                       adherenceFillStyle,
                     ]}
-                  />
+                  >
+                    <GradientFill
+                      from={colors.barStart}
+                      to={colors.barEnd}
+                      direction="horizontal"
+                      radius={BRAND.radius.pill}
+                    />
+                  </Animated.View>
                 </View>
 
                 <Text
@@ -249,6 +259,7 @@ export default function ReportScreen() {
                     styles.emptyCard,
                     {
                       backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                       borderColor: colors.border,
                     },
                   ]}
@@ -275,6 +286,7 @@ export default function ReportScreen() {
                   styles.csvBtn,
                   {
                     backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
                     borderColor: colors.border,
                   },
                 ]}
@@ -355,6 +367,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
@@ -392,6 +408,10 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   emptyCard: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     borderRadius: 22,
     borderWidth: 1,
     paddingVertical: 28,

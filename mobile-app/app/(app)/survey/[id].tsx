@@ -519,7 +519,7 @@ export default function SurveyScreen() {
             />
             {unit ? (
               <View style={[styles.unitBadge, { backgroundColor: colors.sageSubtle }]}>
-                <Text style={[styles.unitBadgeText, { color: colors.sageDeep }]}>{unit}</Text>
+                <Text style={[styles.unitBadgeText, { color: colors.ink }]}>{unit}</Text>
               </View>
             ) : null}
           </View>
@@ -791,7 +791,7 @@ export default function SurveyScreen() {
                   ]}
                 >
                   <Text
-                    style={[styles.surveyDescriptionText, { color: colors.sageDeep }]}
+                    style={[styles.surveyDescriptionText, { color: colors.ink }]}
                   >
                     {surveyDescription}
                   </Text>

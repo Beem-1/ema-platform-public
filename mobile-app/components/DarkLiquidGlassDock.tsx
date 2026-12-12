@@ -17,6 +17,7 @@ import { BRAND } from '../constants/brand';
 import { useTenantTheme } from '../constants/ThemeContext';
 import { EASE_OUT, useSheetDim } from '../constants/motion';
 import { Text } from './AppText';
+import { GradientFill } from './GradientFill';
 
 const VISIBLE_TABS = ['index', 'chat', 'report'] as const;
 
@@ -138,7 +139,14 @@ export function DarkLiquidGlassDock({ state, descriptors, navigation }: BottomTa
               },
               lensStyle,
             ]}
-          />
+          >
+            <GradientFill
+              from="rgba(255, 255, 255, 0.26)"
+              to="rgba(255, 255, 255, 0.08)"
+              direction="vertical"
+              radius={BRAND.radius.pill}
+            />
+          </Animated.View>
         ) : null}
 
         {visibleRoutes.map((route) => {

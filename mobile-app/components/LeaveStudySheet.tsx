@@ -205,7 +205,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
         {/* Both questions follow the layout of the survey screen's questions */}
         <View style={styles.question}>
           <View style={styles.qHeaderRow}>
-            <Text style={[styles.questionIndex, { color: colors.sageDeep }]}>01</Text>
+            <Text style={[styles.questionIndex, { color: colors.ink }]}>01</Text>
             <Text style={[styles.optionalTag, { color: colors.inkMuted }]}>
               {t('survey.optional')}
             </Text>
@@ -260,7 +260,7 @@ export function LeaveStudySheet({ visible, onClose }: LeaveStudySheetProps) {
 
         <View style={styles.question}>
           <View style={styles.qHeaderRow}>
-            <Text style={[styles.questionIndex, { color: colors.sageDeep }]}>02</Text>
+            <Text style={[styles.questionIndex, { color: colors.ink }]}>02</Text>
             <Text style={[styles.optionalTag, { color: colors.inkMuted }]}>
               {t('survey.optional')}
             </Text>

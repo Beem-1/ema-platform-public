@@ -248,7 +248,7 @@ export default function ConsentScreen() {
             },
           ]}
         >
-          <Text style={[styles.kicker, { color: colors.sageDeep }]}>
+          <Text style={[styles.kicker, { color: colors.ink }]}>
             {t('consent.step_kicker', { step: 2, total: 3 })}
           </Text>
 
@@ -261,7 +261,7 @@ export default function ConsentScreen() {
                 key={idx}
                 style={[styles.highlightRow, { backgroundColor: colors.surfaceMuted }]}
               >
-                <Text style={[styles.highlightTick, { color: colors.sageDeep }]}>✓</Text>
+                <Text style={[styles.highlightTick, { color: colors.ink }]}>✓</Text>
                 <Text style={[styles.highlightText, { color: colors.inkSecondary }]}>{pt}</Text>
               </View>
             ))}
@@ -278,7 +278,7 @@ export default function ConsentScreen() {
             ]}
           >
             <Feather name="file-text" size={15} color={colors.sageDeep} />
-            <Text style={[styles.privacyButtonText, { color: colors.sageDeep }]}>
+            <Text style={[styles.privacyButtonText, { color: colors.ink }]}>
               {consentT.privacyButton}
             </Text>
           </PressableScale>

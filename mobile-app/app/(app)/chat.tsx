@@ -253,7 +253,7 @@ export default function ChatScreen() {
             ListHeaderComponent={
               <View style={styles.edHeader}>
                 <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+                  <Text style={[styles.participantKicker, { color: colors.ink }]}>
                     {participantCode
                       ? t('dashboard.participant_kicker', { code: participantCode })
                       : t('dashboard.participant_anon')}
@@ -294,6 +294,7 @@ export default function ChatScreen() {
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.border,
+                    shadowColor: colors.shadow,
                   },
                 ]}
               >
@@ -417,6 +418,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   emptyCard: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 1,
     marginTop: 24,
     borderRadius: 22,
     borderWidth: 1,
