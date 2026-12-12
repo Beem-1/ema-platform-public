@@ -34,7 +34,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .popup {
-    transition: opacity 100ms ease;
+    transition: opacity var(--duration-fade) var(--ease-out);
   }
 
   .popup[data-starting-style],

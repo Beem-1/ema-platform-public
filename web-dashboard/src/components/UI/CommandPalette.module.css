@@ -107,8 +107,8 @@
 }
 
 .item[data-selected='true'] {
-  background: var(--accent-sage-subtle);
-  color: var(--accent-sage-deep);
+  background: var(--gradient-chip);
+  color: var(--foreground);
 }
 
 .itemLeft {

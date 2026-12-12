@@ -46,7 +46,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback((message: string, tone: ToastTone = 'info', options?: ToastOptions) => {
     const icon =
       tone === 'success' ? (
-        <CheckCircle2 size={17} style={{ color: 'var(--accent-sage-deep)' }} />
+        <CheckCircle2 size={17} style={{ color: 'var(--foreground)' }} />
       ) : tone === 'error' ? (
         <AlertCircle size={17} style={{ color: 'var(--danger)' }} />
       ) : (

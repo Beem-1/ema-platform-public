@@ -11,7 +11,7 @@
 }
 
 .headerIcon {
-  color: var(--accent-sage-deep);
+  color: var(--foreground);
 }
 
 .title {
@@ -34,7 +34,7 @@
   background: transparent;
   color: var(--foreground-muted);
   cursor: pointer;
-  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-in) var(--ease-out);
 }
 
 .iconButton:active {
@@ -94,7 +94,7 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 120ms ease, transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-in) var(--ease-out);
 }
 
 .row:active {
@@ -124,7 +124,7 @@
   height: 32px;
   border-radius: var(--radius-full);
   background: var(--surface-muted);
-  color: var(--accent-sage-deep);
+  color: var(--foreground);
   font-size: var(--text-sm);
   font-weight: 700;
 }

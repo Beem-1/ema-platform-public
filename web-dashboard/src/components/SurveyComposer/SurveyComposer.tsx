@@ -1280,7 +1280,7 @@ export default function SurveyComposer({
           <div className={styles.phoneFrame} data-theme={previewTheme}>
             <div className={styles.phoneTopBar}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <Smartphone size={14} style={{ color: 'var(--accent-sage-deep)' }} />
+                <Smartphone size={14} style={{ color: 'var(--foreground)' }} />
                 <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                   LIVE PREVIEW ({lang.toUpperCase()})
                 </span>
@@ -1369,11 +1369,11 @@ export default function SurveyComposer({
                   return (
                     <div key={q.id} className={styles.phoneQuestionCard}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent-sage-deep)', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--foreground)', textTransform: 'uppercase' }}>
                           Q{vIdx + 1} {q.is_optional ? '· Optional' : ''}
                         </span>
                         {q.show_if && (
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-sage-deep)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground)', fontWeight: 700 }}>
                             Conditional
                           </span>
                         )}
@@ -1459,7 +1459,7 @@ export default function SurveyComposer({
                             }}
                           />
                           {q.unit && (
-                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent-sage-deep)' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--foreground)' }}>
                               {q.unit}
                             </span>
                           )}
@@ -1573,7 +1573,7 @@ export default function SurveyComposer({
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground-muted)', lineHeight: 1.45 }}>
                 {lang === 'fi' ? tpl.desc_fi : tpl.desc_en}
               </div>
-              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent-sage-deep)' }}>
+              <span style={{ marginTop: 'auto', paddingTop: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--foreground)' }}>
                 Use template ({tpl.questions.length}{' '}items) →
               </span>
             </button>
