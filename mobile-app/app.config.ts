@@ -54,7 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           resizeMode: 'contain',
           backgroundColor: '#F5F3F1',
           dark: {
-            backgroundColor: '#14120F',
+            backgroundColor: '#0C0C0D',
           },
         },
       ],
