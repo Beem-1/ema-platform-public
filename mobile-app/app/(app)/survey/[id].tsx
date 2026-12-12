@@ -851,7 +851,7 @@ export default function SurveyScreen() {
                             {
                               color: isNewlyRevealed
                                 ? colors.warmText
-                                : colors.sageDeep,
+                                : colors.ink,
                               fontVariant: ['tabular-nums'],
                             },
                           ]}

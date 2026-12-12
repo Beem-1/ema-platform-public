@@ -228,11 +228,11 @@ export default function ConsentScreen() {
         {/* Study Brand Pill */}
         <View style={[styles.brandBanner, { backgroundColor: primaryColor }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.brandBannerTitle, { color: colors.onWarm }]}>{brandName}</Text>
-            <Text style={[styles.brandBannerOrg, { color: colors.onWarm }]}>{orgName}</Text>
+            <Text style={[styles.brandBannerTitle, { color: colors.onPrimary }]}>{brandName}</Text>
+            <Text style={[styles.brandBannerOrg, { color: colors.onPrimary }]}>{orgName}</Text>
           </View>
           <View style={styles.versionBadge}>
-            <Text style={[styles.versionBadgeText, { color: colors.onWarm }]}>
+            <Text style={[styles.versionBadgeText, { color: colors.onPrimary }]}>
               {consentVersion || 'v1.0'}
             </Text>
           </View>

@@ -337,7 +337,7 @@ export default function HomeDashboard() {
               {/* Editorial Header */}
               <View style={styles.edHeader}>
                 <View style={styles.edHeaderLeft}>
-                  <Text style={[styles.participantKicker, { color: colors.sageDeep }]}>
+                  <Text style={[styles.participantKicker, { color: colors.ink }]}>
                     {participantCode
                       ? t('dashboard.participant_kicker', { code: participantCode })
                       : t('dashboard.participant_anon')}
