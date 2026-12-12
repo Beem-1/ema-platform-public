@@ -99,7 +99,7 @@ export default function ProtocolBuilder() {
   }
 
   return (
-    <div className={`fade-in ${styles.container}`}>
+    <div className={`page-enter ${styles.container}`}>
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
           <Link href="/protocols" className="btn" aria-label="Back to studies">

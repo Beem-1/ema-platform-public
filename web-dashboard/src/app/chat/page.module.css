@@ -389,3 +389,9 @@
     height: calc(100dvh - 8.5rem);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .sendBtn:active:not(:disabled) {
+    transform: none;
+  }
+}

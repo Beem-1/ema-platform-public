@@ -243,7 +243,7 @@ export default function ExportPage() {
   };
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header style={{ marginBottom: 'var(--space-6)' }}>
         <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{'Data Export & Analysis Kit'}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>

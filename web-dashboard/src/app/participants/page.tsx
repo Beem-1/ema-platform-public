@@ -336,7 +336,7 @@ export default function ParticipantsPage() {
   const studyJoinUrl = activeStudy?.clinic_code ? buildMagicJoinUrl(activeStudy.clinic_code) : '';
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header className={styles.header} style={{ flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <div>
           <h1 className={styles.title}>{'Participants & Recruitment'}</h1>

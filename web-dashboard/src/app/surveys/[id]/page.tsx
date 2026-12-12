@@ -109,7 +109,7 @@ export default function SurveyResponsesPage() {
   const ownRuleCount = activeRules.filter((r) => r.survey_id === id).length;
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       {loadError && (
         <p role="alert" className="bento-card" style={{ marginBottom: 'var(--space-4)', color: 'var(--danger)' }}>
           This survey could not be loaded completely, so what is shown may be missing answers. Reload the page to try again.

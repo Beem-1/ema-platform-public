@@ -69,7 +69,7 @@ export default function ActivityPage() {
   }, [filtered]);
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header
         style={{
           display: 'flex',

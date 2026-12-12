@@ -731,7 +731,7 @@ export default function SurveyComposer({
   };
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       {/* Top Action Bar */}
       <header className={styles.topHeader}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-3)' }}>

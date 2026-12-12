@@ -497,7 +497,9 @@
   }
 
   .floatingCohortCard:active,
+  .floatingCohortCard:hover,
   .stripCard:active,
+  .stripCard:hover,
   .triageTile:active {
     transform: none;
   }

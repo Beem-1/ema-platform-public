@@ -115,7 +115,7 @@ export function InspectorDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
             onClick={closeStill}
             aria-hidden="true"
           />
@@ -132,7 +132,7 @@ export function InspectorDrawer({
             exit={exitVariant}
             transition={
               shouldReduce
-                ? { duration: 0.16, ease: 'easeOut' }
+                ? { duration: 0.16, ease: [0.23, 1, 0.32, 1] }
                 : { type: 'spring', bounce: 0, duration: 0.34 }
             }
             drag={isMobile && !shouldReduce ? 'y' : false}

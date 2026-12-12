@@ -150,3 +150,10 @@
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .step:active,
+  .step:hover {
+    transform: none;
+  }
+}

@@ -198,7 +198,7 @@
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
 
 .rowActionMore {
@@ -208,6 +208,7 @@
 .rowAction:active {
   transform: scale(0.96);
   background: var(--surface-muted);
+  transition-duration: var(--duration-press-in);
 }
 
 .rowAction:focus-visible {

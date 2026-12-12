@@ -112,7 +112,7 @@ export default function SurveysPage() {
   }, [surveys, statusFilter, query]);
 
   return (
-    <div className="fade-in">
+    <div className="page-enter">
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Surveys</h1>

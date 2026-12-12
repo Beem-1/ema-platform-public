@@ -118,3 +118,11 @@
 .chevronOpen {
   transform: rotate(180deg);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .card:active,
+  .card:hover,
+  .templateOption:active {
+    transform: none;
+  }
+}

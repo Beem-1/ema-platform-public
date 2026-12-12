@@ -175,7 +175,7 @@ export default function ChatDashboard() {
   };
 
   return (
-    <div className={`fade-in ${styles.container} ${activeParticipant ? styles.hasActive : ''}`}>
+    <div className={`page-enter ${styles.container} ${activeParticipant ? styles.hasActive : ''}`}>
       <div className={styles.participantsList}>
         <div className={styles.listHeader}>
           <h1>Messages</h1>

@@ -309,3 +309,9 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .miniIconBtn:active:not(:disabled) {
+    transform: none;
+  }
+}

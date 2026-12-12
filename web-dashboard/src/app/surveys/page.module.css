@@ -137,3 +137,10 @@
   color: var(--warning);
   font-weight: 600;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .card:active,
+  .card:hover {
+    transform: none;
+  }
+}

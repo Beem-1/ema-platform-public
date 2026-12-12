@@ -126,6 +126,13 @@ export default function Sidebar() {
   const activeStudyId = activeStudy?.id ?? null;
   const unreadCount = useUnreadMessages(activeStudyId).count ?? 0;
 
+  // After the first route change, page containers stop fading in (see .page-enter).
+  // A layout effect, so the flag lands before the new page is painted.
+  const firstPathname = useRef(pathname);
+  useLayoutEffect(() => {
+    if (pathname !== firstPathname.current) document.documentElement.dataset.navigated = 'true';
+  }, [pathname]);
+
   // Measure active pill for compositor-only sliding indicator
   useLayoutEffect(() => {
     const nav = navRef.current;

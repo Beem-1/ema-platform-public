@@ -34,12 +34,13 @@
   background: transparent;
   color: var(--foreground-muted);
   cursor: pointer;
-  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
 
 .iconButton:active {
   transform: scale(0.94);
   background: var(--surface-muted);
+  transition-duration: var(--duration-press-in);
 }
 
 /* A fixed height keeps the popover still while topics change. */
@@ -94,11 +95,12 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-in) var(--ease-out);
+  transition: background-color var(--duration-hover) var(--ease-out), transform var(--duration-press-out) var(--ease-out);
 }
 
 .row:active {
   transform: scale(0.98);
+  transition-duration: var(--duration-press-in);
   background: var(--surface-muted);
 }
 
@@ -240,4 +242,11 @@
 .example {
   flex-direction: column;
   gap: var(--space-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconButton:active,
+  .row:active {
+    transform: none;
+  }
 }

@@ -118,6 +118,8 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+  /* The slide scales from the left edge (see SegmentedControl.tsx) */
+  transform-origin: left center;
   background: var(--surface);
   /* Raised above the groove: a hairline plus a soft drop, like a physical knob. */
   box-shadow: var(--shadow-sm);

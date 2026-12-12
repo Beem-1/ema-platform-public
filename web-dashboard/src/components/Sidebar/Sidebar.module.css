@@ -948,15 +948,23 @@
   margin: 0 12px;
 }
 
-/* Clipped rather than removed, so screen readers always get the name */
+/* Clipped rather than removed, so screen readers always get the name.
+   Only max-width animates: the trailing space is a spacer inside the clipped box rather than
+   padding, so the opening pill changes one property instead of two. The link floats in a
+   fixed-width rail column, so the reflow stays inside the link. */
 .railLink .navLabel {
   max-width: 0;
   overflow: hidden;
   opacity: 0;
   transition:
-    max-width 240ms var(--ease-out),
-    padding 240ms var(--ease-out),
+    max-width 200ms var(--ease-out),
     opacity var(--duration-fade) var(--ease-out);
+}
+
+.railLink .navLabel::after {
+  content: '';
+  display: inline-block;
+  width: var(--space-4);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -970,7 +978,6 @@
 
   .railLink:hover .navLabel {
     max-width: 12rem;
-    padding-right: var(--space-4);
     opacity: 1;
   }
 
@@ -989,7 +996,6 @@
 
 .railLink:focus-visible .navLabel {
   max-width: 12rem;
-  padding-right: var(--space-4);
   opacity: 1;
   /* keyboard moves are frequent: show the name at once */
   transition: none;
@@ -1049,7 +1055,6 @@
 @media (hover: none) {
   .railLink .navLabel {
     max-width: 12rem;
-    padding-right: var(--space-4);
     opacity: 1;
   }
 }
