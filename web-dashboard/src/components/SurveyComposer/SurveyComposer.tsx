@@ -240,7 +240,7 @@ function SortableQuestionWrapper({
     holdPointerDown: (e: React.PointerEvent) => void;
   }) => React.ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, active } = useSortable({ id });
   const reduceMotion = useReducedMotion();
   const [holding, setHolding] = useState(false);
 
@@ -266,21 +266,32 @@ function SortableQuestionWrapper({
   };
 
   return (
-    <motion.div
+    // Two layers, because Motion and dnd-kit both write `transform` and only one can own it:
+    // the outer div is dnd-kit's (drag position), the inner card is Motion's (lift, enter/exit,
+    // and the slide when a question is moved with the arrow buttons).
+    <div
       ref={setNodeRef}
-      layout="position"
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
       style={{
-        transform: CSS.Transform.toString(transform),
+        transform: CSS.Translate.toString(transform),
         transition,
+        position: 'relative',
+        // Above its neighbours while lifted; the outer div is the one that forms the stacking context.
+        zIndex: isLifted ? 20 : undefined,
       }}
-      className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
     >
-      {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
-    </motion.div>
+      <motion.div
+        // Off while any card is dragged: dnd-kit is already moving the cards, and a layout
+        // animation would fight it every frame.
+        layout={active ? false : 'position'}
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: isLifted && !reduceMotion ? 1.02 : 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ type: 'spring', bounce: 0, duration: 0.22 }}
+        className={`${styles.qCard} ${isLifted ? styles.qCardLifted : ''} ${isDragging ? styles.qCardDragging : ''}`}
+      >
+        {children({ attributes, listeners, isDragging, isLifted, holdPointerDown })}
+      </motion.div>
+    </div>
   );
 }
 
