@@ -132,128 +132,13 @@
   inset: -8px -4px;
 }
 
-/* Primary Frosted Pill Navigation Rail */
+/* Narrow windows: breadcrumb row under the header */
 .navRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.pillNav {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-full);
-  background: var(--chrome-pill-track);
-  border: 1px solid var(--surface-border);
-  overflow-x: auto;
-  scrollbar-width: none;
-  max-width: 100%;
-}
-
-.pillNav::-webkit-scrollbar {
-  display: none;
-}
-
-/* Compositor-accelerated sliding active pill */
-.activeSlidePill {
-  position: absolute;
-  top: 3px;
-  left: 0;
-  height: calc(100% - 6px);
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 84%, var(--primary-foreground)) 0%, var(--primary) 100%);
-  box-shadow: var(--shadow-xs);
-  pointer-events: none;
-  z-index: 0;
-  transition:
-    transform 220ms var(--ease-out),
-    width 220ms var(--ease-out),
-    opacity var(--duration-fade) var(--ease-out);
-}
-
-.navPill {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  border: 0;
-  background: transparent;
-  color: var(--foreground-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  text-decoration: none;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  transition:
-    color var(--duration-hover) var(--ease-out),
-    transform var(--duration-press-out) var(--ease-out);
-}
-
-.navPill:active {
-  transform: scale(0.97);
-  transition-duration: var(--duration-press-in);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .navPill:hover:not(.navPillActive) {
-    color: var(--foreground);
-  }
-}
-
-.navPillActive {
-  color: var(--primary-foreground);
-}
-
-.govTrigger {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--foreground-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--duration-hover) var(--ease-out),
-    color var(--duration-hover) var(--ease-out),
-    transform var(--duration-press-out) var(--ease-out);
-}
-
-.govTrigger:active {
-  transform: scale(0.97);
-  transition-duration: var(--duration-press-in);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .govTrigger:hover:not(.govTriggerActive) {
-    background: var(--surface-muted);
-    color: var(--foreground);
-  }
-}
-
-.govTriggerActive {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 84%, var(--primary-foreground)) 0%, var(--primary) 100%);
-  color: var(--primary-foreground);
 }
 
 .unreadDot {
@@ -816,9 +701,7 @@
   }
 
   .logoutPill,
-  .cmdBtn,
-  .navPill,
-  .govTrigger {
+  .cmdBtn {
     min-height: 40px;
   }
 
@@ -835,14 +718,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .activeSlidePill {
-    transition: opacity var(--duration-fade) var(--ease-out);
-  }
-
   .brandLink:active,
   .clinicCodeBtn:active,
-  .navPill:active,
-  .govTrigger:active,
   .cmdBtn:active,
   .iconPill:active,
   .logoutPill:active {
@@ -1093,10 +970,6 @@
 
 /* Shown wherever the sidebar is not: phones, tablets, phones in landscape */
 @media not all and (min-width: 1024px) and (min-height: 480px) {
-  .pillNavTabletUp {
-    display: none;
-  }
-
   .tabBar {
     position: fixed;
     inset: auto 0 0 0;
