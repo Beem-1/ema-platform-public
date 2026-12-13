@@ -2,6 +2,7 @@
 
 import { Save } from 'lucide-react';
 import styles from './PublishBar.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 interface PublishBarProps {
   isRevision: boolean;
@@ -32,7 +33,7 @@ export function PublishBar({ isRevision, manualStudy, hasTitle, questionCount, s
       </p>
       <button type="button" className="btn btn-primary" onClick={onPublish} disabled={saving}>
         <Save size={16} />
-        <span>{saving ? 'Publishing...' : isRevision ? 'Publish Revision' : 'Publish Survey'}</span>
+        <StableLabel current={saving ? 'Publishing...' : isRevision ? 'Publish Revision' : 'Publish Survey'} labels={['Publishing...', isRevision ? 'Publish Revision' : 'Publish Survey']} />
       </button>
     </aside>
   );

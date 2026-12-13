@@ -76,7 +76,7 @@ export default function Sidebar() {
     return () => window.removeEventListener(COMMAND_PALETTE_STATE_EVENT, onState);
   }, []);
 
-  const { activeStudy, setActiveStudy, studies, error, retry } = useStudy();
+  const { activeStudy, setActiveStudy, studies, loading: studiesLoading, error, retry } = useStudy();
   const { toast } = useFeedback();
   // Scroll edge effect: subtle border + shadow only when content scrolls underneath
   useEffect(() => {
@@ -224,6 +224,19 @@ export default function Sidebar() {
             {/* Brand Identity + Study Context Selector Pill */}
             <div className={styles.brandCluster}>
               {brandLink}
+
+              {/* While the studies load, an inert pill of the same size holds the row, so the
+                  header (and on phones, the whole page under it) does not drop when they arrive. */}
+              {studiesLoading && studies.length === 0 && (
+                <div className={styles.studySelectorPill} aria-hidden="true">
+                  <div className={styles.studySelectWrap}>
+                    <span className={styles.studySelectPlaceholder} />
+                  </div>
+                  <span className={`${styles.clinicCodeBtn} ${styles.clinicCodePlaceholder}`}>
+                    <span />
+                  </span>
+                </div>
+              )}
 
               {studies.length > 0 && (
                 <div className={styles.studySelectorPill}>

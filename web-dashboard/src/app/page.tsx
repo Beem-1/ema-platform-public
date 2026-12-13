@@ -23,7 +23,7 @@ import { QuickActions } from '@/components/Overview/QuickActions';
 import { ResponseChart } from '@/components/Overview/ResponseChart';
 
 export default function Home() {
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const { toast } = useFeedback();
   const { setLaunchpad } = usePageHelp();
   const { loading, error: attentionError, participants, surveys, responses, schedules, protocolCount, hasConsentTexts, referenceNow } =
@@ -139,7 +139,9 @@ export default function Home() {
   }, [schedules, referenceNow]);
 
 
-  if (loading) {
+  // Until the studies have loaded, "no study" is not known yet: without this the page
+  // flashes the first-run welcome (and its create button) before the overview.
+  if (loading || studyLoading) {
     return <BentoOverviewSkeleton />;
   }
 

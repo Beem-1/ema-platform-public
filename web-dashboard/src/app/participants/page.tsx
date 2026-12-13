@@ -27,7 +27,7 @@ import { useStudy } from '@/components/StudyContext/StudyContext';
 import { Modal, useFeedback } from '@/components/UI/FeedbackProvider';
 import { EraseParticipantModal } from '@/components/Studies/EraseParticipantModal';
 import { InfoGuide } from '@/components/UI/InfoGuide';
-import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { StudyPath, StudyPathView } from '@/components/Scheduling/StudyPath';
 import { SendToSelected } from '@/components/Scheduling/SendToSelected';
 import { EmptyState } from '@/components/UI/EmptyState';
 import { NewAccessCode } from '@/components/Participants/NewAccessCode';
@@ -44,6 +44,7 @@ import { fetchAll } from '@/utils/fetchAll';
 import { buildMagicJoinUrl } from '@/utils/participantApp';
 import { getErrorMessage, type ParticipantRow, type ScheduleRow, type ResponseRow } from '@/types/ema';
 import styles from './page.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 export default function ParticipantsPage() {
   // Fade the right edge of the table while more columns are scrolled out of view.
@@ -54,7 +55,7 @@ export default function ParticipantsPage() {
     if (!el) return;
     setMoreToRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 4);
   }, []);
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const { toast, confirm } = useFeedback();
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
 
@@ -163,7 +164,9 @@ export default function ParticipantsPage() {
     let cancelled = false;
     async function load() {
       if (!activeStudy) {
-        setLoading(false);
+        // Until the studies have loaded, "no study" is not known yet: keep the skeleton,
+        // or the page flashes its empty state (and its create button) first.
+        if (!studyLoading) setLoading(false);
         return;
       }
       await fetchParticipants();
@@ -174,7 +177,7 @@ export default function ParticipantsPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeStudy, fetchParticipants]);
+  }, [activeStudy, studyLoading, fetchParticipants]);
 
   const adherenceByParticipant = useMemo(
     () => computeAdherence(adherenceFailed ? [] : participants, schedules, responses, referenceNow),
@@ -345,8 +348,9 @@ export default function ParticipantsPage() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          {activeStudy?.clinic_code && (
-            <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)}>
+          {/* Held (disabled) while the study loads, so the buttons beside it do not move under a tap */}
+          {(activeStudy?.clinic_code || studyLoading) && (
+            <button type="button" className="btn btn-primary" onClick={() => setQrModalOpen(true)} disabled={!activeStudy}>
               <QrIcon size={16} />
               <span>Invite (QR poster)</span>
             </button>
@@ -384,6 +388,11 @@ export default function ParticipantsPage() {
               ) : null
             }
           />
+        </div>
+      )}
+      {!activeStudy && studyLoading && (
+        <div className={styles.studyPathWrap}>
+          <StudyPathView path={null} />
         </div>
       )}
 
@@ -470,7 +479,7 @@ export default function ParticipantsPage() {
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
             <button type="button" className="btn btn-primary" onClick={sendReminders} disabled={sendingReminder || !reminderText.trim()}>
-              {sendingReminder ? 'Sending...' : 'Send reminder'}
+              <StableLabel current={sendingReminder ? 'Sending...' : 'Send reminder'} labels={['Sending...', 'Send reminder']} />
             </button>
           </div>
         </div>

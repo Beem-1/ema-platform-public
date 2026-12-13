@@ -104,9 +104,9 @@ export const TOKENS = {
     "barStart": "#8A97A0"
   },
   "fonts": {
-    "display": "'Red Hat Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    "body": "'Red Hat Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    "mono": "'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    "display": "'Red Hat Display', 'Red Hat Display Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "body": "'Red Hat Text', 'Red Hat Text Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "mono": "'Red Hat Mono', 'Red Hat Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace"
   },
   "radius": {
     "xl": 36,

@@ -91,6 +91,34 @@
   max-width: 240px;
 }
 
+/* Loading stand-ins: the same box as the select trigger (32px) and the code chip */
+.studySelectPlaceholder {
+  display: block;
+  /* As wide as the wrap allows (240px here, less on tablets): most study names fill it */
+  width: calc(240px - 2 * var(--space-2));
+  max-width: calc(100% - 2 * var(--space-2));
+  height: 32px;
+  margin: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--surface-muted) 0 60%, transparent 60%);
+  background-size: 100% 12px;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
+.clinicCodePlaceholder {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Same width as the real chip: a 74px label (hidden on phones) plus its 12px icon */
+.clinicCodePlaceholder > span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  min-width: 74px;
+}
+
 .clinicCodeBtn {
   position: relative;
   display: inline-flex;

@@ -10,6 +10,7 @@ import { fetchAll } from '@/utils/fetchAll';
 import { movedExpiry, windowProblem } from '@/utils/scheduling';
 import { getErrorMessage, type SurveyRow } from '@/types/ema';
 import styles from './sends.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 interface ScheduleItem {
   id: string;
@@ -443,7 +444,7 @@ export function PromptQueue({ studyId, surveys, surveyId, refreshKey = 0 }: Prom
               onClick={handleSaveScheduleEdit}
               disabled={savingEdit}
             >
-              {savingEdit ? 'Saving...' : 'Save Changes'}
+              <StableLabel current={savingEdit ? 'Saving...' : 'Save Changes'} labels={['Saving...', 'Save Changes']} />
             </button>
           </div>
         </div>

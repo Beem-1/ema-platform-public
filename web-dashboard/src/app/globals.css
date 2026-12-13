@@ -8,6 +8,36 @@
    design-tokens/tokens.json. Regenerate with: node scripts/build-tokens.mjs */
 @import './tokens.generated.css';
 
+/* Metric-matched stand-ins, shown until the Red Hat files arrive (font-display: swap).
+   Each scales a local font to the web font's width and line box, so the swap does not
+   reflow text. Measured in Chrome against Arial / Courier New. */
+@font-face {
+  font-family: 'Red Hat Text Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica');
+  size-adjust: 99.23%;
+  ascent-override: 102.79%;
+  descent-override: 30.23%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Red Hat Display Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica');
+  size-adjust: 94.92%;
+  ascent-override: 107.46%;
+  descent-override: 31.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Red Hat Mono Fallback';
+  src: local('Courier New'), local('CourierNewPSMT');
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30.01%;
+  line-gap-override: 0%;
+}
+
 @font-face {
   font-family: 'Red Hat Display';
   font-style: normal;
@@ -364,6 +394,20 @@ a {
   border-right-color: transparent;
   border-radius: var(--radius-full);
   animation: btn-spin 0.7s linear infinite;
+}
+
+/* Every label in one grid cell: the cell is as wide as the widest, only the current one shows */
+.stable-label {
+  display: inline-grid;
+}
+
+.stable-label > span {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
+.stable-label > span:not([data-current]) {
+  visibility: hidden;
 }
 
 .btn-status-swap {

@@ -139,7 +139,7 @@ print(summary.head(10).to_string(index=False))
 }
 
 export default function ExportPage() {
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const { toast } = useFeedback();
   const [includeTest, setIncludeTest] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -247,8 +247,9 @@ export default function ExportPage() {
       <header style={{ marginBottom: 'var(--space-6)' }}>
         <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)' }}>{'Data Export & Analysis Kit'}</h1>
         <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--foreground-muted)', fontSize: 'var(--text-md)' }}>
-          {activeStudy
-            ? `Analysis-ready UTF-8 CSV deliverables and starter scripts for "${activeStudy.name}"`
+          {/* No study name here: it arrives after the page and would rewrap this line. The header shows it. */}
+          {activeStudy || studyLoading
+            ? 'Analysis-ready UTF-8 CSV deliverables and starter scripts for this study'
             : 'Select an active study first'}
         </p>
       </header>

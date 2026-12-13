@@ -7,7 +7,7 @@ import { ArrowLeft, Download, Trash2, MoreHorizontal, Edit3, Send } from 'lucide
 import { supabase } from '@/utils/supabase';
 import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
-import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { StudyPath, StudyPathView } from '@/components/Scheduling/StudyPath';
 import { EmptyState } from '@/components/UI/EmptyState';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/components/UI/ActionMenu';
 import { SubmissionList } from '@/components/Surveys/SubmissionList';
@@ -203,6 +203,12 @@ export default function SurveyResponsesPage() {
             refreshKey={`${activeRules.length}-${participants.length}-${sentCount}`}
             currentHref={`/surveys/${survey.id}?tab=${activeTab}`}
           />
+        </div>
+      )}
+      {/* Its place is held while the survey loads: only an archived survey turns out to have none. */}
+      {!loadError && (loading || !targetsLoaded || !study) && survey?.is_active !== false && (
+        <div style={{ marginBottom: 'var(--space-5)' }}>
+          <StudyPathView path={null} />
         </div>
       )}
 

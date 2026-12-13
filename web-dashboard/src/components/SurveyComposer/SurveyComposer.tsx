@@ -40,7 +40,7 @@ import { supabase } from '@/utils/supabase';
 import { useFeedback, Modal } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { PublishBar } from './PublishBar';
-import { StudyPath } from '@/components/Scheduling/StudyPath';
+import { StudyPath, StudyPathView } from '@/components/Scheduling/StudyPath';
 import { useStudy } from '@/components/StudyContext/StudyContext';
 import { SegmentedControl } from '@/components/UI/SegmentedControl';
 import { Switch } from '@/components/UI/Switch';
@@ -319,7 +319,7 @@ export default function SurveyComposer({
   const { toast } = useFeedback();
 
   const [lang, setLang] = useState<'en' | 'fi'>('en');
-  const { activeStudy } = useStudy();
+  const { activeStudy, loading: studyLoading } = useStudy();
   const [titleEn, setTitleEn] = useState(initialData?.title_en || '');
   const [titleFi, setTitleFi] = useState(initialData?.title_fi || '');
   const [descEn, setDescEn] = useState(initialData?.desc_en || '');
@@ -759,9 +759,13 @@ export default function SurveyComposer({
         )}
       </header>
 
-      {studyId && (
+      {(studyId || studyLoading) && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
-          <StudyPath studyId={studyId} scheduleMode={activeStudy?.schedule_mode} surveyId={existingSurveyId} stepsOnly />
+          {studyId ? (
+            <StudyPath studyId={studyId} scheduleMode={activeStudy?.schedule_mode} surveyId={existingSurveyId} stepsOnly />
+          ) : (
+            <StudyPathView path={null} stepsOnly />
+          )}
         </div>
       )}
 

@@ -10,6 +10,7 @@ import { FieldHelp } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
 import type { ScheduleMode } from '@/types/ema';
 import styles from './rules.module.css';
+import { StableLabel } from '@/components/UI/Button';
 
 // Store pure participant-local wall-clock time (HH:mm) so PostgreSQL AT TIME ZONE
 // handles DST transitions and each participant's IANA timezone accurately.
@@ -367,7 +368,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
 
           <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
             <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
-              {saving ? 'Saving...' : rule ? 'Save changes' : 'Save schedule'}
+              <StableLabel current={saving ? 'Saving...' : rule ? 'Save changes' : 'Save schedule'} labels={['Saving...', rule ? 'Save changes' : 'Save schedule']} />
             </button>
             <button type="button" className="btn" onClick={onClose}>
               Cancel
