@@ -17,6 +17,7 @@ import { useFeedback } from '@/components/UI/FeedbackProvider';
 import { InfoGuide } from '@/components/UI/InfoGuide';
 import { Switch } from '@/components/UI/Switch';
 import { logAudit } from '@/utils/audit';
+import { loadResearcherSettings } from '@/utils/userSettings';
 
 function slug(s: string) {
   return (
@@ -141,7 +142,8 @@ print(summary.head(10).to_string(index=False))
 export default function ExportPage() {
   const { activeStudy, loading: studyLoading } = useStudy();
   const { toast } = useFeedback();
-  const [includeTest, setIncludeTest] = useState(false);
+  // Starts from the "Exclude test accounts from exports" setting.
+  const [includeTest, setIncludeTest] = useState(() => !loadResearcherSettings().excludeTestByDefault);
   const [busy, setBusy] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -296,7 +298,8 @@ export default function ExportPage() {
           <p style={{ margin: 0, color: 'var(--foreground-muted)', fontSize: 'var(--text-sm)', lineHeight: 1.55 }}>
             One row per answer, with the anonymous participant code. Includes{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>study_day</code>,{' '}
-            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>, and{' '}
+            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_number</code>,{' '}
+            <code style={{ fontFamily: 'var(--font-mono)' }}>answer_en</code> (a choice in English, whatever language it was answered in), and{' '}
             <code style={{ fontFamily: 'var(--font-mono)' }}>response_latency_sec</code>.
           </p>
         </div>
