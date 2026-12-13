@@ -243,6 +243,7 @@ export default function SurveyScreen() {
             ...q,
             text: getLocalizedField(q, lang, 'text') || q.text,
             options: mergedOptions,
+            baseChoices: Array.isArray(baseOpts) ? baseOpts : baseOpts?.choices,
           };
         });
 
