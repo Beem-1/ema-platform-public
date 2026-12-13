@@ -1549,6 +1549,7 @@ export default function SurveyComposer({
         manualStudy={activeStudy?.id === studyId && activeStudy?.schedule_mode === 'manual'}
         hasTitle={Boolean(titleEn.trim() || titleFi.trim())}
         questionCount={questions.length}
+        untitledQuestion={questions.findIndex((q) => !q.text_en.trim() && !q.text_fi.trim()) + 1}
         saving={saving}
         onPublish={handlePublish}
       />

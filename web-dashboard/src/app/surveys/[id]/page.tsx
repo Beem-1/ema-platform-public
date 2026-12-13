@@ -25,7 +25,7 @@ export default function SurveyResponsesPage() {
   const { id } = useParams();
   const router = useRouter();
   const { toast, confirm } = useFeedback();
-  const { survey, study, rules, setRules, questions, responses, loading, loadError } = useSurveyData(id);
+  const { survey, study, rules, setRules, questions, responses, loading, loadError, notFound } = useSurveyData(id);
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'schedule' || requestedTab === 'responses' ? requestedTab : 'questions';
@@ -107,6 +107,15 @@ export default function SurveyResponsesPage() {
   const activeRules = rulesForMode(rules, study?.schedule_mode);
   const noAnswers = activeTab === 'responses' && !loading && !loadError && targetsLoaded && sends !== null && responses.length === 0;
   const ownRuleCount = activeRules.filter((r) => r.survey_id === id).length;
+
+  if (notFound) {
+    return (
+      <div className="bento-card" style={{ padding: 'var(--space-12)', textAlign: 'center', color: 'var(--foreground-muted)' }}>
+        <p style={{ marginTop: 0 }}>Survey not found or you do not have access to it.</p>
+        <Link href="/surveys" className="btn">Back to surveys</Link>
+      </div>
+    );
+  }
 
   return (
     <div className="page-enter">
