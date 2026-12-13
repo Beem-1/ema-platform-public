@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import clsx from 'clsx';
 import styles from './SegmentedControl.module.css';
 
@@ -18,7 +18,6 @@ interface SegmentedControlProps<T extends string> {
   options: SegmentedOption<T>[];
   ariaLabel: string;
   size?: 'md' | 'sm';
-  variant?: 'rounded' | 'pill';
   fullWidth?: boolean;
   className?: string;
 }
@@ -39,7 +38,6 @@ export function SegmentedControl<T extends string>({
   options,
   ariaLabel,
   size = 'md',
-  variant = 'rounded',
   fullWidth = false,
   className,
 }: SegmentedControlProps<T>) {
@@ -51,6 +49,23 @@ export function SegmentedControl<T extends string>({
   const captureThumb = () => {
     fromRect.current = thumbRef.current?.getBoundingClientRect() ?? null;
   };
+
+  const trackRef = useRef<HTMLDivElement>(null);
+  const optionValues = options.map((o) => o.value).join();
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const update = () =>
+      track.toggleAttribute('data-clipped', track.scrollWidth - track.clientWidth - track.scrollLeft > 1);
+    // Segments are observed too: a count badge arriving widens them without resizing the track.
+    const observer = new ResizeObserver(update);
+    [track, ...track.children].forEach((el) => observer.observe(el));
+    track.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener('scroll', update);
+    };
+  }, [optionValues]);
 
   const select = (next: T) => {
     if (next === value) return;
@@ -88,11 +103,11 @@ export function SegmentedControl<T extends string>({
 
   return (
     <div
+      ref={trackRef}
       role="radiogroup"
       aria-label={ariaLabel}
       className={clsx(
         styles.track,
-        variant === 'pill' && styles.pill,
         size === 'sm' && styles.compact,
         fullWidth && styles.fullWidth,
         className

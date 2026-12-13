@@ -180,7 +180,6 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
             <span className={styles.legend}>How often?</span>
             <SegmentedControl
               ariaLabel="How often"
-              variant="pill"
               value={preset}
               onChange={choosePreset}
               options={[

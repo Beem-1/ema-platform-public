@@ -451,7 +451,6 @@ export default function ParticipantsPage() {
 
         <SegmentedControl
           ariaLabel="Filter participants"
-          variant="pill"
           value={filterMode}
           onChange={setFilterMode}
           options={[

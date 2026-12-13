@@ -158,7 +158,6 @@ export default function SurveyResponsesPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-5)', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
         <SegmentedControl
           ariaLabel="Survey sections"
-          variant="pill"
           value={activeTab}
           onChange={(tab) => {
             setStartSending(false);

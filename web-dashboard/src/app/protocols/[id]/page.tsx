@@ -120,7 +120,6 @@ export default function ProtocolBuilder() {
       <div style={{ marginBottom: 'var(--space-5)' }}>
         <SegmentedControl
           ariaLabel="Study configuration sections"
-          variant="pill"
           value={sectionTab}
           onChange={setSectionTab}
           options={[

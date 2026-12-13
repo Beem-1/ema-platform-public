@@ -799,7 +799,6 @@ export default function SurveyComposer({
               <h2 className={styles.cardTitle}>Survey Details</h2>
               <SegmentedControl
                 ariaLabel="Editing and preview language"
-                variant="pill"
                 size="sm"
                 value={lang}
                 onChange={setLang}
@@ -1303,7 +1302,6 @@ export default function SurveyComposer({
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <SegmentedControl
                   ariaLabel="Preview phone theme"
-                  variant="pill"
                   size="sm"
                   value={previewTheme}
                   onChange={setPreviewTheme}

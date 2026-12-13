@@ -173,7 +173,6 @@ export default function SurveysPage() {
 
           <SegmentedControl
             ariaLabel="Filter surveys by status"
-            variant="pill"
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
