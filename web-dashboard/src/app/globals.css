@@ -683,8 +683,8 @@ textarea:focus-visible,
 @media not all and (min-width: 1024px) and (min-height: 480px) {
   #main-content {
     /* Keep content clear of the home indicator and landscape notch (needs viewport-fit=cover) */
-    /* plus the phone tab bar (~60px) */
-    padding-bottom: calc(var(--space-10) + 60px + env(safe-area-inset-bottom, 0px));
+    /* plus the floating tab bar (~60px) and the gap it floats on */
+    padding-bottom: calc(var(--space-10) + 60px + max(var(--space-3), env(safe-area-inset-bottom, 0px)));
     padding-left: max(var(--space-7), env(safe-area-inset-left, 0px));
     padding-right: max(var(--space-7), env(safe-area-inset-right, 0px));
   }
