@@ -123,6 +123,10 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
   );
 
   const save = async () => {
+    if (f.recurrence !== 'none' && !(Number.isInteger(f.recurrenceEnd) && f.recurrenceEnd >= 1)) {
+      toast('"Runs for" must be at least 1 day.', 'error');
+      return;
+    }
     if (f.useWindow) {
       const problem = windowProblem(f.windowStart, f.windowEnd, daily ? f.promptsPerDay : 1, daily && f.promptsPerDay > 1 ? f.minGap : null);
       if (problem) {
@@ -241,6 +245,7 @@ export function RuleForm({ studyId, surveyId, scheduleMode, eventTitle, rule, on
                 <input
                   id="id-duration-end-day-offset"
                   type="number"
+                  min={1}
                   className="ema-input"
                   value={f.recurrenceEnd}
                   onChange={(e) => set({ recurrenceEnd: Number(e.target.value) })}
